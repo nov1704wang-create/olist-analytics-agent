@@ -10,7 +10,7 @@
 
 ![Olist 问数工作台展示圣保罗州信用卡实付的季度环比，结果为 +11.84%](experiments/10-web-assistant/credit-comparison.png)
 
-[观看两分钟演示](demo/Olist-多轮问数演示.mp4) · [现场演示步骤与接口](experiments/10-web-assistant/README.md)
+[两分钟演示：多州追问与 SQL 核对](demo/Olist-多轮问数演示.mp4) · [现场演示步骤与接口](experiments/10-web-assistant/README.md)
 
 工作台的「分析实付变化」示例会先查全国环比，再按结果查州级贡献。用户要求在下降时进一步追查时，助手会用拆解结果定位目标州，再查询逐月实付。回答先展示结论，展开「查看分析过程」可按顺序核对各步的结果和实际 SQL。[分析工具与示例](#分析工具)
 
