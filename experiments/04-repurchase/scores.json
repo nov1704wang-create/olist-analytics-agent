@@ -1,0 +1,39 @@
+{
+  "model": "qwen2.5-coder:3b",
+  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+  "variant": "baseline",
+  "resolve_filters": false,
+  "dataset": "Olist Kaggle v2",
+  "reference_columns": [
+    "region",
+    "delivered_orders",
+    "buyers",
+    "repeat_buyers",
+    "repurchase_pct"
+  ],
+  "executed_successfully": 0,
+  "matched": 0,
+  "cases": [
+    {
+      "id": "Q01",
+      "expected": [
+        [
+          "BR",
+          "40273",
+          "39413",
+          "796",
+          "2.0196"
+        ],
+        [
+          "SP",
+          "17456",
+          "17064",
+          "365",
+          "2.1390"
+        ]
+      ],
+      "status": "query_rejected",
+      "error": "syntax error at or near \",\", at index 1656"
+    }
+  ]
+}

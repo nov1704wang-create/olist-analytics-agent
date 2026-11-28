@@ -1,0 +1,134 @@
+{
+  "started_at": "2026-11-25T13:50:37.371808+08:00",
+  "model": "qwen2.5-coder:3b",
+  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+  "ollama_version": "0.30.8",
+  "variant": "metric-plan",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 768
+  },
+  "system": "把运营问题转换成 JSON 查询参数。\nmetrics 依提问顺序选择指标。paid_orders 表示有支付记录的订单数，total_paid_brl 表示支付总额，\navg_paid_per_order_brl 表示平均每笔订单的支付金额。start_date 是包含的首日，end_date_exclusive\n是区间结束后第一天。全国的 region 填 BR，指定州时填两位州代码。追问沿用上轮未改变的参数。\n\n## 可用表与字段\n\n| 表 | 一行代表什么 | 本轮使用的字段 |\n|---|---|---|\n| olist.orders | 一笔订单 | order_id、customer_id、order_status、order_purchase_timestamp |\n| olist.customers | 一笔订单关联的客户记录 | customer_id、customer_unique_id、customer_state |\n| olist.order_payments | 一笔订单的一条支付记录 | order_id、payment_sequential、payment_type、payment_value |\n| olist.order_items | 一笔订单中的一件商品 | order_id、order_item_id、product_id、price、freight_value |\n\n## 统计约定\n\n- 时间按下单时间划分，已送达对应订单状态 `delivered`。州取每笔订单的客户地址州，圣保罗州代码为 `SP`。\n- 跨订单用 `customer_unique_id` 识别买家。期间复购率等于期内至少下两笔合格订单的买家数，除以期内至少下一笔合格订单的买家数，返回百分数，保留四位小数。\n- 支付金额使用支付记录里的 `payment_value`，以巴西雷亚尔（BRL）计。平均每单支付金额的分母是有支付记录的合格订单数。金额保留两位小数。",
+  "turns": [
+    {
+      "id": "Q04",
+      "previous": null,
+      "question": "2018 年上半年，全巴西有支付记录的已送达订单有多少笔？支付总额和平均每笔订单的支付金额各是多少？",
+      "reply": "{\n  \"metrics\": [\"paid_orders\", \"total_paid_brl\", \"avg_paid_per_order_brl\"],\n  \"start_date\": \"2018-01-01\",\n  \"end_date_exclusive\": \"2018-06-01\",\n  \"region\": \"BR\"\n}",
+      "elapsed_seconds": 24.277,
+      "stats": {
+        "created_at": "2026-11-25T05:51:01.6698098Z",
+        "done_reason": "stop",
+        "prompt_eval_count": 415,
+        "eval_count": 68,
+        "load_duration": 180910000,
+        "prompt_eval_duration": 8459900000,
+        "eval_duration": 15569360000,
+        "total_duration": 24276224900
+      }
+    },
+    {
+      "id": "Q05",
+      "previous": "Q04",
+      "question": "只看圣保罗州呢？",
+      "reply": "{\n  \"metrics\": [\"paid_orders\", \"total_paid_brl\", \"avg_paid_per_order_brl\"],\n  \"start_date\": \"2018-01-01\",\n  \"end_date_exclusive\": \"2018-06-01\",\n  \"region\": \"BR\"\n}",
+      "elapsed_seconds": 17.095,
+      "stats": {
+        "created_at": "2026-11-25T05:51:18.7721572Z",
+        "done_reason": "stop",
+        "prompt_eval_count": 499,
+        "eval_count": 68,
+        "load_duration": 199095600,
+        "prompt_eval_duration": 1354109000,
+        "eval_duration": 15516476000,
+        "total_duration": 17076618300
+      }
+    },
+    {
+      "id": "Q06",
+      "previous": "Q04",
+      "question": "仍看全巴西，把时间改为 2018 年第二季度，再算一遍。",
+      "reply": "{\n  \"metrics\": [\"paid_orders\", \"total_paid_brl\", \"avg_paid_per_order_brl\"],\n  \"start_date\": \"2018-04-01\",\n  \"end_date_exclusive\": \"2018-06-01\",\n  \"region\": \"BR\"\n}",
+      "elapsed_seconds": 17.542,
+      "stats": {
+        "created_at": "2026-11-25T05:51:36.3155629Z",
+        "done_reason": "stop",
+        "prompt_eval_count": 514,
+        "eval_count": 68,
+        "load_duration": 172696900,
+        "prompt_eval_duration": 1483403000,
+        "eval_duration": 15875247000,
+        "total_duration": 17538721900
+      }
+    }
+  ],
+  "response_format": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "metrics",
+      "start_date",
+      "end_date_exclusive",
+      "region"
+    ],
+    "properties": {
+      "metrics": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "enum": [
+            "paid_orders",
+            "total_paid_brl",
+            "avg_paid_per_order_brl"
+          ]
+        }
+      },
+      "start_date": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "end_date_exclusive": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "region": {
+        "type": "string",
+        "enum": [
+          "AC",
+          "AL",
+          "AM",
+          "AP",
+          "BA",
+          "BR",
+          "CE",
+          "DF",
+          "ES",
+          "GO",
+          "MA",
+          "MG",
+          "MS",
+          "MT",
+          "PA",
+          "PB",
+          "PE",
+          "PI",
+          "PR",
+          "RJ",
+          "RN",
+          "RO",
+          "RR",
+          "RS",
+          "SC",
+          "SE",
+          "SP",
+          "TO"
+        ]
+      }
+    }
+  }
+}

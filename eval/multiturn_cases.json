@@ -1,0 +1,78 @@
+[
+  {
+    "id": "C1", "question": "2017 年第二季度，先给我 PR 的期间复购率。",
+    "expected": {"intent": "repurchase", "start_date": "2017-04-01", "end_date_exclusive": "2017-07-01", "regions": ["PR"]}
+  },
+  {
+    "id": "C2", "previous": "C1", "question": "RS 也加进来，分别给我复购率。",
+    "expected": {"intent": "repurchase", "start_date": "2017-04-01", "end_date_exclusive": "2017-07-01", "regions": ["PR", "RS"]}
+  },
+  {
+    "id": "C3", "previous": "C2", "question": "还是这两个州，改成 2017 年第三季度，改看平均每单实付。",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["PR", "RS"]}
+  },
+  {
+    "id": "C4", "previous": "C3", "question": "只保留 RS。",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["RS"]}
+  },
+  {
+    "id": "D1", "question": "全国有多少回头客？复购率呢？",
+    "expected": {"action": "clarify", "prompt_for": "period", "state": {"intent": "repurchase", "regions": ["BR"]}}
+  },
+  {
+    "id": "D2", "previous": "D1", "question": "2018 年第二季度。",
+    "expected": {"intent": "repurchase", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["BR"]}
+  },
+  {
+    "id": "D3", "previous": "D2", "question": "改为米纳斯吉拉斯州，别的照旧。",
+    "expected": {"intent": "repurchase", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["MG"]}
+  },
+  {
+    "id": "D4", "previous": "D3", "question": "同一时期，报一下支付总额与平均每单实付。",
+    "expected": {"intent": "payments", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["MG"]}
+  },
+  {
+    "id": "E1", "question": "2017 年上半年，圣保罗州的运营表现好吗？",
+    "expected": {"action": "clarify", "prompt_for": "metric", "state": {"start_date": "2017-01-01", "end_date_exclusive": "2017-07-01", "regions": ["SP"]}}
+  },
+  {
+    "id": "E2", "previous": "E1", "question": "用单均实付金额衡量。",
+    "expected": {"intent": "payments", "start_date": "2017-01-01", "end_date_exclusive": "2017-07-01", "regions": ["SP"]}
+  },
+  {
+    "id": "E3", "previous": "E2", "question": "那毛利额是多少？",
+    "expected": {"action": "missing_cost", "prompt_for": "cost", "state": {"start_date": "2017-01-01", "end_date_exclusive": "2017-07-01", "regions": ["SP"]}}
+  },
+  {
+    "id": "E4", "previous": "E3", "question": "那换成期间复购率，地区和时间都沿用。",
+    "expected": {"intent": "repurchase", "start_date": "2017-01-01", "end_date_exclusive": "2017-07-01", "regions": ["SP"]}
+  },
+  {
+    "id": "F1", "question": "只看 BA 呢？",
+    "expected": {"action": "clarify", "prompt_for": "metric", "state": {"regions": ["BA"]}}
+  },
+  {
+    "id": "F2", "previous": "F1", "question": "2017 年第四季度，用平均每单实付看。",
+    "expected": {"intent": "payments", "start_date": "2017-10-01", "end_date_exclusive": "2018-01-01", "regions": ["BA"]}
+  },
+  {
+    "id": "F3", "previous": "F2", "question": "换成最近三个月呢？",
+    "expected": {"action": "clarify", "prompt_for": "period", "state": {"intent": "payments", "regions": ["BA"]}}
+  },
+  {
+    "id": "F4", "previous": "F3", "question": "2018 年第一季度就行。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-04-01", "regions": ["BA"]}
+  },
+  {
+    "id": "G1", "question": "2015 年第二季度，SC 有支付记录的已送达订单每单平均实付多少？",
+    "expected": {"intent": "payments", "start_date": "2015-04-01", "end_date_exclusive": "2015-07-01", "regions": ["SC"]}
+  },
+  {
+    "id": "G2", "previous": "G1", "question": "同一地区同一时间，换成复购率。",
+    "expected": {"intent": "repurchase", "start_date": "2015-04-01", "end_date_exclusive": "2015-07-01", "regions": ["SC"]}
+  },
+  {
+    "id": "G3", "previous": "G2", "question": "仍然是 SC，改为 2018 年第二季度，复购率多少？",
+    "expected": {"intent": "repurchase", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["SC"]}
+  }
+]

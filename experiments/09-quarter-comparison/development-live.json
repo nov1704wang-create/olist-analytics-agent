@@ -1,0 +1,1166 @@
+{
+  "started_at": "2026-11-26T16:58:14.817984+08:00",
+  "mode": "live",
+  "model_setup": {
+    "model": "qwen2.5-coder:3b",
+    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+    "options": {
+      "temperature": 0,
+      "seed": 42,
+      "num_ctx": 2048,
+      "num_predict": 48
+    },
+    "system": "判断运营人员的这句中文要查什么，只选择一个 intent。\nrepurchase：期间复购，包括买家人数、同一买家多次下单和复购买家占比。\npayments：有支付记录的已送达订单、实付总额或每单实付金额。支付总额可以按季度与上一个自然季度比较。\ninherit：用户沿用上轮指标，只修改地区、时间、支付口径，或者追问和上季度比的变化。\nmissing_cost：需要商品进货成本、毛利或利润。数据没有商品成本。\nclarify：指标不明确，或者需要当前两个报表以外的指标、排名、趋势、同比等计算。\n一句话明确指定新指标时选新指标。希望分别看多个地区时仍选对应的报表。",
+    "response_format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent"
+      ],
+      "properties": {
+        "intent": {
+          "type": "string",
+          "enum": [
+            "repurchase",
+            "payments",
+            "inherit",
+            "missing_cost",
+            "clarify"
+          ]
+        }
+      }
+    },
+    "ollama_version": "0.30.8"
+  },
+  "case_file": "eval/quarter_comparison_cases.json",
+  "cases_sha256": "822426fc2ab280b2ebafd5500b6f1013a798669970874ce54e08124793da1d3d",
+  "cases": [
+    {
+      "id": "M1",
+      "question": "2018 年第二季度，圣保罗州已送达订单的信用卡实付总额是多少？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "6954",
+            "total_paid_brl": "1050388.22",
+            "avg_paid_per_order_brl": "151.05"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql"
+      },
+      "gold_totals": {
+        "SP": "1050388.22"
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "explicit_payment_condition",
+        "state": {
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "6954",
+            "total_paid_brl": "1050388.22",
+            "avg_paid_per_order_brl": "151.05"
+          }
+        },
+        "model_time_ms": 3004
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "M2",
+      "previous": "M1",
+      "question": "比上个季度多了多少？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2018-01-01",
+            "end_date_exclusive": "2018-04-01"
+          }
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "6954",
+            "total_paid_brl": "1050388.22",
+            "avg_paid_per_order_brl": "151.05"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "1050388.22",
+            "previous_paid_brl": "939177.48",
+            "change_brl": "111210.74",
+            "change_pct": "11.84"
+          }
+        }
+      },
+      "gold_comparison": {
+        "SP": {
+          "current_paid_brl": "1050388.22",
+          "previous_paid_brl": "939177.48",
+          "change_brl": "111210.74",
+          "change_pct": "11.84"
+        }
+      },
+      "gold_period_sum": {
+        "SP": "1989565.70"
+      },
+      "previous_state": {
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"clarify\"}",
+        "intent_source": "quarter_selection",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2018-01-01",
+            "end_date_exclusive": "2018-04-01"
+          },
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "1050388.22",
+            "previous_paid_brl": "939177.48",
+            "change_brl": "111210.74",
+            "change_pct": "11.84"
+          }
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "6954",
+            "total_paid_brl": "1050388.22",
+            "avg_paid_per_order_brl": "151.05"
+          }
+        },
+        "model_time_ms": 4404
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "M3",
+      "previous": "M2",
+      "question": "换成借记卡呢？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2018-01-01",
+            "end_date_exclusive": "2018-04-01"
+          }
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "157",
+            "total_paid_brl": "19164.15",
+            "avg_paid_per_order_brl": "122.06"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "19164.15",
+            "previous_paid_brl": "11774.95",
+            "change_brl": "7389.20",
+            "change_pct": "62.75"
+          }
+        }
+      },
+      "gold_comparison": {
+        "SP": {
+          "current_paid_brl": "19164.15",
+          "previous_paid_brl": "11774.95",
+          "change_brl": "7389.20",
+          "change_pct": "62.75"
+        }
+      },
+      "gold_period_sum": {
+        "SP": "30939.10"
+      },
+      "previous_state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01"
+        },
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"payments\"}",
+        "intent_source": "explicit_payment_condition",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2018-01-01",
+            "end_date_exclusive": "2018-04-01"
+          },
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount"
+        },
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "19164.15",
+            "previous_paid_brl": "11774.95",
+            "change_brl": "7389.20",
+            "change_pct": "62.75"
+          }
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "157",
+            "total_paid_brl": "19164.15",
+            "avg_paid_per_order_brl": "122.06"
+          }
+        },
+        "model_time_ms": 4443
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "M4",
+      "previous": "M3",
+      "question": "只看本期，不做环比了。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount"
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "157",
+            "total_paid_brl": "19164.15",
+            "avg_paid_per_order_brl": "122.06"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql"
+      },
+      "gold_totals": {
+        "SP": "19164.15"
+      },
+      "previous_state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01"
+        },
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "debit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"payments\"}",
+        "intent_source": "quarter_selection",
+        "state": {
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "157",
+            "total_paid_brl": "19164.15",
+            "avg_paid_per_order_brl": "122.06"
+          }
+        },
+        "model_time_ms": 2772
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "Y1",
+      "question": "2018 年第一季度，SP 已送达订单的信用卡实付总额环比如何？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2017-10-01",
+            "end_date_exclusive": "2018-01-01"
+          }
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "6643",
+            "total_paid_brl": "939177.48",
+            "avg_paid_per_order_brl": "141.38"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "939177.48",
+            "previous_paid_brl": "756522.73",
+            "change_brl": "182654.75",
+            "change_pct": "24.14"
+          }
+        }
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "quarter_selection",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2017-10-01",
+            "end_date_exclusive": "2018-01-01"
+          },
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "939177.48",
+            "previous_paid_brl": "756522.73",
+            "change_brl": "182654.75",
+            "change_pct": "24.14"
+          }
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "6643",
+            "total_paid_brl": "939177.48",
+            "avg_paid_per_order_brl": "141.38"
+          }
+        },
+        "model_time_ms": 3167
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "Y2",
+      "previous": "Y1",
+      "question": "RJ 也加进来。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01",
+          "regions": [
+            "SP",
+            "RJ"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2017-10-01",
+            "end_date_exclusive": "2018-01-01"
+          }
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "6643",
+            "total_paid_brl": "939177.48",
+            "avg_paid_per_order_brl": "141.38"
+          },
+          "RJ": {
+            "paid_orders": "2090",
+            "total_paid_brl": "330452.21",
+            "avg_paid_per_order_brl": "158.11"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "939177.48",
+            "previous_paid_brl": "756522.73",
+            "change_brl": "182654.75",
+            "change_pct": "24.14"
+          },
+          "RJ": {
+            "current_paid_brl": "330452.21",
+            "previous_paid_brl": "338819.46",
+            "change_brl": "-8367.25",
+            "change_pct": "-2.47"
+          }
+        }
+      },
+      "previous_state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2017-10-01",
+          "end_date_exclusive": "2018-01-01"
+        },
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-04-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"repurchase\"}",
+        "intent_source": "previous_report",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2017-10-01",
+            "end_date_exclusive": "2018-01-01"
+          },
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01",
+          "regions": [
+            "SP",
+            "RJ"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "939177.48",
+            "previous_paid_brl": "756522.73",
+            "change_brl": "182654.75",
+            "change_pct": "24.14"
+          },
+          "RJ": {
+            "current_paid_brl": "330452.21",
+            "previous_paid_brl": "338819.46",
+            "change_brl": "-8367.25",
+            "change_pct": "-2.47"
+          }
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "6643",
+            "total_paid_brl": "939177.48",
+            "avg_paid_per_order_brl": "141.38"
+          },
+          "RJ": {
+            "paid_orders": "2090",
+            "total_paid_brl": "330452.21",
+            "avg_paid_per_order_brl": "158.11"
+          }
+        },
+        "model_time_ms": 4597
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "RJ",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "RJ",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "Z1",
+      "question": "2016 年第四季度，圣保罗州借记卡支付总额比上季度多多少？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2016-10-01",
+          "end_date_exclusive": "2017-01-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2016-07-01",
+            "end_date_exclusive": "2016-10-01"
+          }
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "2",
+            "total_paid_brl": "241.73",
+            "avg_paid_per_order_brl": "120.87"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "241.73",
+            "previous_paid_brl": "0.00",
+            "change_brl": "241.73",
+            "change_pct": null
+          }
+        }
+      },
+      "gold_comparison": {
+        "SP": {
+          "current_paid_brl": "241.73",
+          "previous_paid_brl": "0.00",
+          "change_brl": "241.73",
+          "change_pct": null
+        }
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "quarter_selection",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2016-07-01",
+            "end_date_exclusive": "2016-10-01"
+          },
+          "start_date": "2016-10-01",
+          "end_date_exclusive": "2017-01-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount"
+        },
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "241.73",
+            "previous_paid_brl": "0.00",
+            "change_brl": "241.73",
+            "change_pct": null
+          }
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "2",
+            "total_paid_brl": "241.73",
+            "avg_paid_per_order_brl": "120.87"
+          }
+        },
+        "model_time_ms": 3143
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2016-10-01",
+            "end_date": "2017-01-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2016-07-01",
+            "end_date": "2016-10-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "Z2",
+      "previous": "Z1",
+      "question": "只看上季度。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2016-07-01",
+          "end_date_exclusive": "2016-10-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount"
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "0",
+            "total_paid_brl": "0.00",
+            "avg_paid_per_order_brl": null
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql"
+      },
+      "gold_totals": {
+        "SP": "0.00"
+      },
+      "previous_state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2016-07-01",
+          "end_date_exclusive": "2016-10-01"
+        },
+        "start_date": "2016-10-01",
+        "end_date_exclusive": "2017-01-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "debit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"repurchase\"}",
+        "intent_source": "quarter_selection",
+        "state": {
+          "start_date": "2016-07-01",
+          "end_date_exclusive": "2016-10-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "debit_card",
+          "amount_scope": "method_amount"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "0",
+            "total_paid_brl": "0.00",
+            "avg_paid_per_order_brl": null
+          }
+        },
+        "model_time_ms": 5002
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2016-07-01",
+            "end_date": "2016-10-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "A1",
+      "question": "2018 年上半年，圣保罗州的信用卡支付总额是多少？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "13597",
+            "total_paid_brl": "1989565.70",
+            "avg_paid_per_order_brl": "146.32"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql"
+      },
+      "gold_totals": {
+        "SP": "1989565.70"
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "explicit_payment_condition",
+        "state": {
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "13597",
+            "total_paid_brl": "1989565.70",
+            "avg_paid_per_order_brl": "146.32"
+          }
+        },
+        "model_time_ms": 3512
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "A2",
+      "previous": "A1",
+      "question": "和上个季度比呢？",
+      "expected": {
+        "action": "clarify",
+        "prompt_for": "quarter",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter"
+          }
+        }
+      },
+      "previous_state": {
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"clarify\"}",
+        "intent_source": "quarter_selection",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter"
+          },
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "action": "clarify",
+        "message": "想以哪个自然季度为本期？请给出年份和季度，例如 2018 年第二季度。",
+        "model_time_ms": 3816
+      },
+      "database_calls": [],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "A3",
+      "previous": "A2",
+      "question": "那就 2018 年第二季度。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount",
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2018-01-01",
+            "end_date_exclusive": "2018-04-01"
+          }
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "6954",
+            "total_paid_brl": "1050388.22",
+            "avg_paid_per_order_brl": "151.05"
+          }
+        },
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "1050388.22",
+            "previous_paid_brl": "939177.48",
+            "change_brl": "111210.74",
+            "change_pct": "11.84"
+          }
+        }
+      },
+      "gold_comparison": {
+        "SP": {
+          "current_paid_brl": "1050388.22",
+          "previous_paid_brl": "939177.48",
+          "change_brl": "111210.74",
+          "change_pct": "11.84"
+        }
+      },
+      "gold_period_sum": {
+        "SP": "1989565.70"
+      },
+      "previous_state": {
+        "comparison": {
+          "kind": "previous_quarter"
+        },
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"payments\"}",
+        "intent_source": "previous_report",
+        "state": {
+          "comparison": {
+            "kind": "previous_quarter",
+            "start_date": "2018-01-01",
+            "end_date_exclusive": "2018-04-01"
+          },
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments",
+          "payment_type": "credit_card",
+          "amount_scope": "method_amount"
+        },
+        "comparison_records": {
+          "SP": {
+            "current_paid_brl": "1050388.22",
+            "previous_paid_brl": "939177.48",
+            "change_brl": "111210.74",
+            "change_pct": "11.84"
+          }
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/payments_by_method.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "6954",
+            "total_paid_brl": "1050388.22",
+            "avg_paid_per_order_brl": "151.05"
+          }
+        },
+        "model_time_ms": 3578
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql_sha256": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    }
+  ],
+  "application_sha256": {
+    "scripts/ask.py": "2cd6c85e58f24e13b65e858b45eb77888d0cb18b289e4e48b3a0376d814fa72b",
+    "scripts/payment_plan.py": "a200701ed4dcf76e76cea7a4c3372fbca468f4f21beae67be79f927afa50ba12",
+    "scripts/payment_scope.py": "3df93ce4b3a33f5fcb88499c6076add9bb7a699cca9c5a88584b4731867d832a",
+    "scripts/quarter_compare.py": "5ed8de8a1fe6c3c8b5161548f6c285c481738e5577bf1cc03a9e2ef09a59b9b6",
+    "scripts/olist_db.py": "4caed6b99125f9deacb84f199e54abd378a97ccd0df8484643324354c8b9f8e3",
+    "scripts/check_assistant.py": "14a12f1c9ea3dfae9e26397913339fb39676cb9801b3ddfa896fd5ecf94d85fa",
+    "sql/benchmark/order_payments.sql": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+    "sql/benchmark/period_repurchase.sql": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+    "sql/benchmark/payments_by_method.sql": "2750a5e09cf9af83419cb755056c3996b77536d7ff21d6fb4f775456199d2e3a"
+  },
+  "passed": 11,
+  "dialogues": {
+    "M1": {
+      "turns": 4,
+      "passed": 4,
+      "all_passed": true
+    },
+    "Y1": {
+      "turns": 2,
+      "passed": 2,
+      "all_passed": true
+    },
+    "Z1": {
+      "turns": 2,
+      "passed": 2,
+      "all_passed": true
+    },
+    "A1": {
+      "turns": 3,
+      "passed": 3,
+      "all_passed": true
+    }
+  },
+  "wrong_scope_queries": 0,
+  "unnecessary_clarifications": 0
+}

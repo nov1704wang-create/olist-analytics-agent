@@ -1,0 +1,42 @@
+[
+  {
+    "id": "L1", "question": "2018 年第一季度，PE 的平均每单实付是多少？",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-04-01", "regions": ["PE"]}
+  },
+  {
+    "id": "L2", "previous": "L1", "question": "再把 CE 算上，两地分别看。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-04-01", "regions": ["PE", "CE"]}
+  },
+  {
+    "id": "L3", "previous": "L2", "question": "把 CE 再加入一次，还是分别算。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-04-01", "regions": ["PE", "CE"]}
+  },
+  {
+    "id": "L4", "previous": "L3", "question": "现在只看 CE，其他都不变。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-04-01", "regions": ["CE"]}
+  },
+  {
+    "id": "L5", "previous": "L4", "question": "沿用这个州，2017 年第四季度的复购率是多少？",
+    "expected": {"intent": "repurchase", "start_date": "2017-10-01", "end_date_exclusive": "2018-01-01", "regions": ["CE"]}
+  },
+  {
+    "id": "M1", "question": "2017 年第三季度，SP 和 MG 的复购率分别是多少？",
+    "expected": {"intent": "repurchase", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["SP", "MG"]}
+  },
+  {
+    "id": "M2", "previous": "M1", "question": "这两个州都留着，改问平均每单实付。",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["SP", "MG"]}
+  },
+  {
+    "id": "M3", "previous": "M2", "question": "改成近两个月呢？",
+    "expected": {"action": "clarify", "prompt_for": "period", "state": {"intent": "payments", "regions": ["SP", "MG"]}}
+  },
+  {
+    "id": "M4", "previous": "M3", "question": "那就 2018 年上半年吧。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP", "MG"]}
+  },
+  {
+    "id": "M5", "previous": "M4", "question": "这两个州生意做得怎么样？",
+    "expected": {"action": "clarify", "prompt_for": "metric", "state": {"start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP", "MG"]}}
+  }
+]

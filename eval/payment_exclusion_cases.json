@@ -1,0 +1,84 @@
+[
+  {
+    "id": "X1",
+    "question": "2018 年上半年，圣保罗州的信用卡实付总额是多少？",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"method_amount"},
+    "gold_totals": {"SP":"1989565.70"}
+  },
+  {
+    "id": "X2",
+    "previous": "X1",
+    "question": "2018 年上半年，圣保罗州的实付总额是多少？不要信用卡，只统计其他支付方式的支付记录金额。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"other_methods"},
+    "gold_totals": {"SP":"523050.13"}
+  },
+  {
+    "id": "X3",
+    "previous": "X1",
+    "question": "不要信用卡。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"other_methods"},
+    "gold_totals": {"SP":"523050.13"}
+  },
+  {
+    "id": "X4",
+    "previous": "X1",
+    "question": "排除信用卡订单。",
+    "expected": {"action":"clarify","prompt_for":"exclude_scope","state":{"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"pending_exclusion"}}
+  },
+  {
+    "id": "X5",
+    "previous": "X4",
+    "question": "只排除信用卡支付记录",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"other_methods"},
+    "gold_totals": {"SP":"523050.13"}
+  },
+  {
+    "id": "X6",
+    "previous": "X4",
+    "question": "排除所有用过信用卡的整笔订单",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"without_method_orders"},
+    "gold_totals": {"SP":"497550.05"}
+  },
+  {
+    "id": "X7",
+    "previous": "X2",
+    "question": "不要信用卡，改看借记卡。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"debit_card","amount_scope":"method_amount"},
+    "gold_totals": {"SP":"30939.10"}
+  },
+  {
+    "id": "X8",
+    "previous": "X6",
+    "question": "恢复全部。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"]},
+    "gold_totals": {"SP":"2512615.83"}
+  },
+  {
+    "id": "X9",
+    "previous": "X1",
+    "question": "只统计整笔订单都没用过信用卡的订单。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"without_method_orders"},
+    "gold_totals": {"SP":"497550.05"}
+  },
+  {
+    "id": "X10",
+    "previous": "X4",
+    "question": "后者。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"without_method_orders"},
+    "gold_totals": {"SP":"497550.05"}
+  },
+  {
+    "id": "X11",
+    "previous": "X1",
+    "question": "不算信用卡。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"other_methods"},
+    "gold_totals": {"SP":"523050.13"}
+  },
+  {
+    "id": "X12",
+    "previous": "X4",
+    "question": "前者。",
+    "expected": {"intent":"payments","start_date":"2018-01-01","end_date_exclusive":"2018-07-01","regions":["SP"],"payment_type":"credit_card","amount_scope":"other_methods"},
+    "gold_totals": {"SP":"523050.13"}
+  }
+]

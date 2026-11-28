@@ -1,0 +1,47 @@
+{
+  "mode": "live",
+  "server_restarted_between_turns": true,
+  "session_id": "0c8a4b94-886a-4031-b53d-875ba1c16614",
+  "first_request_id": "d72a2d9f-c933-4c40-a851-d2e1c580ae01",
+  "first_question": "2018 年第二季度，圣保罗州已送达订单的信用卡支付金额是多少？",
+  "first_turn": {
+    "number": 1,
+    "stored_turn_count": 1,
+    "total_paid_brl": "1050388.22",
+    "retry_returned_identical_turn": true,
+    "duplicate_turn_inserted": false
+  },
+  "after_restart": {
+    "saved_turn_restored": true,
+    "retry_returned_identical_turn": true,
+    "followup_question": "和上个季度比呢？",
+    "followup_number": 2,
+    "followup_action": "query",
+    "followup_model_calls": 0,
+    "followup_state": {
+      "start_date": "2018-04-01",
+      "end_date_exclusive": "2018-07-01",
+      "regions": [
+        "SP"
+      ],
+      "intent": "payments",
+      "payment_type": "credit_card",
+      "amount_scope": "method_amount",
+      "comparison": {
+        "kind": "previous_quarter",
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-04-01"
+      }
+    },
+    "comparison_records": {
+      "SP": {
+        "current_paid_brl": "1050388.22",
+        "previous_paid_brl": "939177.48",
+        "change_brl": "111210.74",
+        "change_pct": "11.84"
+      }
+    },
+    "final_stored_turn_count": 2
+  },
+  "passed": true
+}

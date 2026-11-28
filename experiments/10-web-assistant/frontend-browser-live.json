@@ -1,0 +1,722 @@
+{
+  "checked_at": "2026-11-27T08:49:59.773394+08:00",
+  "browser": "158.0.8127.37",
+  "url": "http://127.0.0.1:8765",
+  "application_sha256": {
+    "scripts/ask.py": "25d46df9f0bdda946ce1cfd7f343f5cddbd7230073853b32a1152703a9afe814",
+    "scripts/serve_web.py": "9c9dc08fc53f3a263fd94a6a5303974cbded644abcc04010be5293f37d8088b3",
+    "web/index.html": "8d996b3d296e0ea6ab0ea9e5f1ab7ee6e1f0511b967d7c6b50a486f9f8c1bf54",
+    "web/assets/console.js": "d27537f850b7c082ed7f74b0ee3808efa69230a6c17e1fa5b2fcc1921bfb05d7",
+    "web/assets/console.css": "66d5038cbfac1e0b44679c2b4a9838648d29c887ce9020c041a7806618796620"
+  },
+  "same_profile_separate_windows": true,
+  "distinct_sessions": true,
+  "new_chat_resets_state": true,
+  "retry_counted_once": true,
+  "stale_turn_rejected": true,
+  "mobile_viewport": [
+    390,
+    844
+  ],
+  "historical_conditions_match": true,
+  "expanded_sql_preserved": true,
+  "followup_uses_latest": true,
+  "comparison_bars_checked": [
+    "positive",
+    "negative",
+    "multiple_regions",
+    "zero_baseline",
+    "both_zero"
+  ],
+  "swagger_operations": 3,
+  "external_requests": [],
+  "browser_errors": [],
+  "turns": {
+    "A1": {
+      "turn": 1,
+      "question": "2018 年第二季度，圣保罗州信用卡实付总额是多少？",
+      "action": "query",
+      "state": {
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "6954",
+          "total_paid_brl": "1050388.22",
+          "avg_paid_per_order_brl": "151.05"
+        }
+      },
+      "comparison": null,
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "A2": {
+      "turn": 2,
+      "question": "和上个季度比呢？",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01"
+        },
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "6954",
+          "total_paid_brl": "1050388.22",
+          "avg_paid_per_order_brl": "151.05"
+        }
+      },
+      "comparison": {
+        "SP": {
+          "current_paid_brl": "1050388.22",
+          "previous_paid_brl": "939177.48",
+          "change_brl": "111210.74",
+          "change_pct": "11.84"
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "B1": {
+      "turn": 1,
+      "question": "全国的支付总额，和上季度比呢？",
+      "action": "clarify",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter"
+        },
+        "regions": [
+          "BR"
+        ],
+        "intent": "payments"
+      },
+      "records": null,
+      "comparison": null,
+      "message": "想以哪个自然季度为本期？请给出年份和季度，例如 2018 年第二季度。",
+      "choices": [],
+      "queries": []
+    },
+    "A3": {
+      "turn": 3,
+      "question": "换成借记卡呢？",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01"
+        },
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "debit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "157",
+          "total_paid_brl": "19164.15",
+          "avg_paid_per_order_brl": "122.06"
+        }
+      },
+      "comparison": {
+        "SP": {
+          "current_paid_brl": "19164.15",
+          "previous_paid_brl": "11774.95",
+          "change_brl": "7389.20",
+          "change_pct": "62.75"
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "B2": {
+      "turn": 2,
+      "question": "2018 年第一季度。",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2017-10-01",
+          "end_date_exclusive": "2018-01-01"
+        },
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-04-01",
+        "regions": [
+          "BR"
+        ],
+        "intent": "payments"
+      },
+      "records": {
+        "BR": {
+          "paid_orders": "20627",
+          "total_paid_brl": "3165795.74",
+          "avg_paid_per_order_brl": "153.48"
+        }
+      },
+      "comparison": {
+        "BR": {
+          "current_paid_brl": "3165795.74",
+          "previous_paid_brl": "2747867.49",
+          "change_brl": "417928.25",
+          "change_pct": "15.21"
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 按订单合并多条支付记录，再在订单之间求平均。\nWITH per_order AS (\n    SELECT o.order_id, SUM(p.payment_value) AS paid_brl\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM per_order;\n",
+          "params": {
+            "region": "BR",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01"
+          }
+        },
+        {
+          "sql": "-- 按订单合并多条支付记录，再在订单之间求平均。\nWITH per_order AS (\n    SELECT o.order_id, SUM(p.payment_value) AS paid_brl\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM per_order;\n",
+          "params": {
+            "region": "BR",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01"
+          }
+        }
+      ]
+    },
+    "C1": {
+      "turn": 1,
+      "question": "2018 年上半年，圣保罗州信用卡订单金额是多少？",
+      "action": "clarify",
+      "state": {
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "pending"
+      },
+      "records": null,
+      "comparison": null,
+      "message": "想只算信用卡付的那部分，还是算用过信用卡的订单的全部实付（含其他支付方式）？",
+      "choices": [
+        "只算信用卡付的那部分",
+        "用过信用卡的订单按整单实付"
+      ],
+      "queries": []
+    },
+    "C2": {
+      "turn": 2,
+      "question": "只算信用卡付的那部分",
+      "action": "query",
+      "state": {
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "13597",
+          "total_paid_brl": "1989565.70",
+          "avg_paid_per_order_brl": "146.32"
+        }
+      },
+      "comparison": null,
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "C3": {
+      "turn": 3,
+      "question": "信用卡订单金额呢？",
+      "action": "clarify",
+      "state": {
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "pending"
+      },
+      "records": null,
+      "comparison": null,
+      "message": "想只算信用卡付的那部分，还是算用过信用卡的订单的全部实付（含其他支付方式）？",
+      "choices": [
+        "只算信用卡付的那部分",
+        "用过信用卡的订单按整单实付"
+      ],
+      "queries": []
+    },
+    "C4": {
+      "turn": 4,
+      "question": "用过信用卡的订单按整单实付",
+      "action": "query",
+      "state": {
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "order_total"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "13597",
+          "total_paid_brl": "2015065.78",
+          "avg_paid_per_order_brl": "148.20"
+        }
+      },
+      "comparison": null,
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-07-01",
+            "payment_type": "credit_card",
+            "amount_scope": "order_total"
+          }
+        }
+      ]
+    },
+    "A4": {
+      "turn": 4,
+      "question": "只看本期。",
+      "action": "query",
+      "state": {
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "debit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "157",
+          "total_paid_brl": "19164.15",
+          "avg_paid_per_order_brl": "122.06"
+        }
+      },
+      "comparison": null,
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "D1": {
+      "turn": 1,
+      "question": "2018 年第一季度，SP 已送达订单的信用卡实付总额环比如何？",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2017-10-01",
+          "end_date_exclusive": "2018-01-01"
+        },
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-04-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "6643",
+          "total_paid_brl": "939177.48",
+          "avg_paid_per_order_brl": "141.38"
+        }
+      },
+      "comparison": {
+        "SP": {
+          "current_paid_brl": "939177.48",
+          "previous_paid_brl": "756522.73",
+          "change_brl": "182654.75",
+          "change_pct": "24.14"
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "D2": {
+      "turn": 2,
+      "question": "RJ 也加进来。",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2017-10-01",
+          "end_date_exclusive": "2018-01-01"
+        },
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-04-01",
+        "regions": [
+          "SP",
+          "RJ"
+        ],
+        "intent": "payments",
+        "payment_type": "credit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "6643",
+          "total_paid_brl": "939177.48",
+          "avg_paid_per_order_brl": "141.38"
+        },
+        "RJ": {
+          "paid_orders": "2090",
+          "total_paid_brl": "330452.21",
+          "avg_paid_per_order_brl": "158.11"
+        }
+      },
+      "comparison": {
+        "SP": {
+          "current_paid_brl": "939177.48",
+          "previous_paid_brl": "756522.73",
+          "change_brl": "182654.75",
+          "change_pct": "24.14"
+        },
+        "RJ": {
+          "current_paid_brl": "330452.21",
+          "previous_paid_brl": "338819.46",
+          "change_brl": "-8367.25",
+          "change_pct": "-2.47"
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "RJ",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "RJ",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01",
+            "payment_type": "credit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "E1": {
+      "turn": 1,
+      "question": "2016 年第四季度，圣保罗州借记卡支付总额比上季度多多少？",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2016-07-01",
+          "end_date_exclusive": "2016-10-01"
+        },
+        "start_date": "2016-10-01",
+        "end_date_exclusive": "2017-01-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "debit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "2",
+          "total_paid_brl": "241.73",
+          "avg_paid_per_order_brl": "120.87"
+        }
+      },
+      "comparison": {
+        "SP": {
+          "current_paid_brl": "241.73",
+          "previous_paid_brl": "0.00",
+          "change_brl": "241.73",
+          "change_pct": null
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2016-10-01",
+            "end_date": "2017-01-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2016-07-01",
+            "end_date": "2016-10-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "E2": {
+      "turn": 2,
+      "question": "2016 年第一季度，圣保罗州借记卡支付总额比上季度多多少？",
+      "action": "query",
+      "state": {
+        "comparison": {
+          "kind": "previous_quarter",
+          "start_date": "2015-10-01",
+          "end_date_exclusive": "2016-01-01"
+        },
+        "start_date": "2016-01-01",
+        "end_date_exclusive": "2016-04-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments",
+        "payment_type": "debit_card",
+        "amount_scope": "method_amount"
+      },
+      "records": {
+        "SP": {
+          "paid_orders": "0",
+          "total_paid_brl": "0.00",
+          "avg_paid_per_order_brl": null
+        }
+      },
+      "comparison": {
+        "SP": {
+          "current_paid_brl": "0.00",
+          "previous_paid_brl": "0.00",
+          "change_brl": "0.00",
+          "change_pct": null
+        }
+      },
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2016-01-01",
+            "end_date": "2016-04-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        },
+        {
+          "sql": "-- 先汇总每个订单的全部实付及指定方式实付。混合支付订单仅计一笔。\nWITH by_order AS (\n    SELECT o.order_id,\n           SUM(p.payment_value) AS order_total,\n           SUM(p.payment_value) FILTER (WHERE p.payment_type = :'payment_type') AS method_amount\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    JOIN olist.order_payments AS p ON p.order_id = o.order_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY o.order_id\n), scoped AS (\n    SELECT CASE :'amount_scope' WHEN 'method_amount' THEN method_amount\n                                WHEN 'order_total' THEN order_total END AS paid_brl\n    FROM by_order\n    WHERE method_amount IS NOT NULL\n)\nSELECT COUNT(*) AS paid_orders,\n       ROUND(COALESCE(SUM(paid_brl), 0), 2) AS total_paid_brl,\n       ROUND(AVG(paid_brl), 2) AS avg_paid_per_order_brl\nFROM scoped;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2015-10-01",
+            "end_date": "2016-01-01",
+            "payment_type": "debit_card",
+            "amount_scope": "method_amount"
+          }
+        }
+      ]
+    },
+    "R1": {
+      "turn": 1,
+      "question": "2018 年上半年，圣保罗州的期间复购率是多少？",
+      "action": "query",
+      "state": {
+        "start_date": "2018-01-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "repurchase"
+      },
+      "records": {
+        "SP": {
+          "delivered_orders": "17456",
+          "buyers": "17064",
+          "repeat_buyers": "365",
+          "repurchase_pct": "2.1390"
+        }
+      },
+      "comparison": null,
+      "message": null,
+      "choices": [],
+      "queries": [
+        {
+          "sql": "-- 每个地区独立计算期间复购，跨订单按 customer_unique_id 识别同一位买家。\nWITH per_buyer AS (\n    SELECT c.customer_unique_id, COUNT(DISTINCT o.order_id) AS order_count\n    FROM olist.orders AS o\n    JOIN olist.customers AS c ON c.customer_id = o.customer_id\n    WHERE o.order_status = 'delivered'\n      AND o.order_purchase_timestamp >= :'start_date'::date\n      AND o.order_purchase_timestamp <  :'end_date'::date\n      AND (:'region' = 'BR' OR c.customer_state = :'region')\n    GROUP BY c.customer_unique_id\n)\nSELECT COALESCE(SUM(order_count), 0) AS delivered_orders,\n       COUNT(*) AS buyers,\n       COUNT(*) FILTER (WHERE order_count >= 2) AS repeat_buyers,\n       ROUND(100.0 * COUNT(*) FILTER (WHERE order_count >= 2) / NULLIF(COUNT(*), 0), 4) AS repurchase_pct\nFROM per_buyer;\n",
+          "params": {
+            "region": "SP",
+            "start_date": "2018-01-01",
+            "end_date": "2018-07-01"
+          }
+        }
+      ]
+    }
+  }
+}

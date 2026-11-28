@@ -1,0 +1,33 @@
+{
+  "started_at": "2026-11-25T13:56:48.279719+08:00",
+  "model": "qwen2.5-coder:3b",
+  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+  "ollama_version": "0.30.8",
+  "variant": "baseline",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 768
+  },
+  "system": "# Olist 运营问数\n\n你将收到一个运营问题，部分问题会承接上一问。能从数据中回答时，请给出一条只读 PostgreSQL 查询。如果需要业务人员选择指标，先提一个澄清问题。如果缺少计算所需的数据，请说明缺少哪些字段。\n\n## 可用表与字段\n\n| 表 | 一行代表什么 | 本轮使用的字段 |\n|---|---|---|\n| olist.orders | 一笔订单 | order_id、customer_id、order_status、order_purchase_timestamp |\n| olist.customers | 一笔订单关联的客户记录 | customer_id、customer_unique_id、customer_state |\n| olist.order_payments | 一笔订单的一条支付记录 | order_id、payment_sequential、payment_type、payment_value |\n| olist.order_items | 一笔订单中的一件商品 | order_id、order_item_id、product_id、price、freight_value |\n\n## 统计约定\n\n- 时间按下单时间划分，已送达对应订单状态 `delivered`。州取每笔订单的客户地址州，圣保罗州代码为 `SP`。\n- 跨订单用 `customer_unique_id` 识别买家。期间复购率等于期内至少下两笔合格订单的买家数，除以期内至少下一笔合格订单的买家数，返回百分数，保留四位小数。\n- 支付金额使用支付记录里的 `payment_value`，以巴西雷亚尔（BRL）计。平均每单支付金额的分母是有支付记录的合格订单数。金额保留两位小数。\n\n对于可计算的问题，请按提问的指标顺序返回各列，将单条查询放在一个 SQL 代码块中。\n每个地区返回一行，首列用 BR 表示全巴西、SP 表示圣保罗州，其余各列按问题中的指标顺序返回。",
+  "turns": [
+    {
+      "id": "Q01",
+      "previous": null,
+      "question": "2018 年上半年，全巴西和圣保罗州各有多少笔已送达订单、多少位买家、多少位期间复购买家？期间复购率各是多少？",
+      "reply": "```sql\nWITH qualified_orders AS (\n    SELECT \n        customer_unique_id,\n        COUNT(order_id) AS order_count\n    FROM olist.orders\n    WHERE order_status = 'delivered' AND order_purchase_timestamp >= '2018-01-01'\n    GROUP BY customer_unique_id\n),\ntotal_orders AS (\n    SELECT \n        SUM(CASE WHEN order_status = 'delivered' THEN 1 ELSE 0 END) AS total_delivered,\n        COUNT(order_id) AS total_count\n    FROM olist.orders\n    WHERE order_purchase_timestamp >= '2018-01-01'\n),\ntotal_customers AS (\n    SELECT \n        COUNT(DISTINCT customer_unique_id) AS total_customers\n    FROM olist.orders\n    WHERE order_status = 'delivered' AND order_purchase_timestamp >= '2018-01-01'\n),\nrepeated_customers AS (\n    SELECT \n        COUNT(customer_unique_id) AS repeated_customers\n    FROM qualified_orders\n    GROUP BY customer_unique_id\n    HAVING COUNT(order_count) > 1\n)\nSELECT \n    'BR' AS region,\n    total_delivered AS delivered_orders,\n    total_customers AS customers,\n    ROUND(CAST(repeated_customers AS REAL) / total_customers * 100, 4) AS repeat_rate\nFROM total_orders\nJOIN repeated_customers ON total_orders.total_count = repeated_customers.customer_unique_id\n\nUNION ALL\n\nSELECT \n    'SP' AS region,\n    SUM(CASE WHEN order_status = 'delivered' AND customer_state = 'SP' THEN 1 ELSE 0 END) AS delivered_orders,\n    COUNT(DISTINCT CASE WHEN order_status = 'delivered' AND customer_state = 'SP' THEN customer_unique_id END) AS customers,\n    ROUND(CAST(SUM(CASE WHEN order_status = 'delivered' AND customer_state = 'SP' THEN 1 ELSE 0 END) / COUNT(DISTINCT CASE WHEN order_status = 'delivered' AND customer_state = 'SP' THEN customer_unique_id END) * 100, 4) AS repeat_rate\nFROM olist.orders\nWHERE order_purchase_timestamp >= '2018-01-01'\nAND customer_state = 'SP';\n```",
+      "elapsed_seconds": 144.669,
+      "stats": {
+        "created_at": "2026-11-25T05:59:12.9494843Z",
+        "done_reason": "stop",
+        "prompt_eval_count": 444,
+        "eval_count": 479,
+        "load_duration": 7775399800,
+        "prompt_eval_duration": 9413879000,
+        "eval_duration": 127457281000,
+        "total_duration": 144666292400
+      }
+    }
+  ]
+}

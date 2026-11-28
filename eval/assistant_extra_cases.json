@@ -1,0 +1,17 @@
+[
+  {
+    "id": "B1",
+    "question": "2017 年第四季度，全巴西有多少回头客？他们占当季买家的比例是多少？",
+    "expected": {"intent": "repurchase", "start_date": "2017-10-01", "end_date_exclusive": "2018-01-01", "regions": ["BR"]}
+  },
+  {
+    "id": "B2", "previous": "B1",
+    "question": "时间不变，改看圣保罗州每笔订单实际付了多少钱。",
+    "expected": {"intent": "payments", "start_date": "2017-10-01", "end_date_exclusive": "2018-01-01", "regions": ["SP"]}
+  },
+  {
+    "id": "B3", "previous": "B2",
+    "question": "再把地区换到 BA。",
+    "expected": {"intent": "payments", "start_date": "2017-10-01", "end_date_exclusive": "2018-01-01", "regions": ["BA"]}
+  }
+]

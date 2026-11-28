@@ -1,0 +1,48 @@
+{
+  "started_at": "2026-11-25T13:47:31.035088+08:00",
+  "model": "qwen2.5-coder:3b",
+  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+  "ollama_version": "0.30.8",
+  "variant": "schema-grain",
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_ctx": 4096,
+    "num_predict": 768
+  },
+  "system": "# Olist 运营问数\n\n你将收到一个运营问题，部分问题会承接上一问。能从数据中回答时，请给出一条只读 PostgreSQL 查询。如果需要业务人员选择指标，先提一个澄清问题。如果缺少计算所需的数据，请说明缺少哪些字段。\n\n## 可用表与字段\n\n| 表 | 一行代表什么 | 本轮使用的字段 |\n|---|---|---|\n| olist.orders | 一笔订单 | order_id、customer_id、order_status、order_purchase_timestamp |\n| olist.customers | 一笔订单关联的客户记录 | customer_id、customer_unique_id、customer_state |\n| olist.order_payments | 一笔订单的一条支付记录 | order_id、payment_sequential、payment_type、payment_value |\n| olist.order_items | 一笔订单中的一件商品 | order_id、order_item_id、product_id、price、freight_value |\n\n## 统计约定\n\n- 时间按下单时间划分，已送达对应订单状态 `delivered`。州取每笔订单的客户地址州，圣保罗州代码为 `SP`。\n- 跨订单用 `customer_unique_id` 识别买家。期间复购率等于期内至少下两笔合格订单的买家数，除以期内至少下一笔合格订单的买家数，返回百分数，保留四位小数。\n- 支付金额使用支付记录里的 `payment_value`，以巴西雷亚尔（BRL）计。平均每单支付金额的分母是有支付记录的合格订单数。金额保留两位小数。\n\n对于可计算的问题，请按提问的指标顺序返回各列，将单条查询放在一个 SQL 代码块中。\n\n## 查询前核对\n\n给每张表起别名，每个字段引用都带上所属表的别名。逐项对照上面的字段表确认列属于哪张表。\n\n订单通过 `orders.customer_id = customers.customer_id` 关联客户地址。订单与支付记录通过 `orders.order_id = order_payments.order_id` 关联。\n\n先确认统计单位。一笔订单可以有多条支付记录。计算每笔订单的平均金额时，先将支付金额按订单汇总，再对这些订单求平均，或者用总支付金额除以不同的已支付订单数。按照金额口径显式保留两位小数。\n\n处理追问时沿用上一问的时间、状态和指标，只调整用户点名的筛选条件。完成检查后输出最终查询。",
+  "turns": [
+    {
+      "id": "Q04",
+      "question": "2018 年上半年，全巴西有支付记录的已送达订单有多少笔？支付总额和平均每笔订单的支付金额各是多少？",
+      "reply": "```sql\nSELECT \n    COUNT(DISTINCT o.order_id) AS total_orders,\n    SUM(op.payment_value) AS total_payment_amount,\n    AVG(op.payment_value) AS average_payment_per_order\nFROM \n    olist.orders o\nJOIN \n    olist.order_payments op ON o.order_id = op.order_id\nWHERE \n    o.order_status = 'delivered'\n    AND o.order_purchase_timestamp >= '2018-01-01'\n    AND o.order_purchase_timestamp < '2018-07-01';\n```",
+      "elapsed_seconds": 33.058,
+      "stats": {
+        "created_at": "2026-11-25T05:48:04.1027156Z",
+        "done_reason": "stop",
+        "prompt_eval_count": 567,
+        "eval_count": 117,
+        "load_duration": 225641400,
+        "prompt_eval_duration": 4963776000,
+        "eval_duration": 27851588000,
+        "total_duration": 33056801800
+      }
+    },
+    {
+      "id": "Q05",
+      "question": "只看圣保罗州呢？",
+      "reply": "```sql\nSELECT \n    COUNT(DISTINCT o.order_id) AS total_orders,\n    SUM(op.payment_value) AS total_payment_amount,\n    AVG(op.payment_value) AS average_payment_per_order\nFROM \n    olist.orders o\nJOIN \n    olist.order_payments op ON o.order_id = op.order_id\nWHERE \n    o.order_status = 'delivered'\n    AND o.customer_state = 'SP'\n    AND o.order_purchase_timestamp >= '2018-01-01'\n    AND o.order_purchase_timestamp < '2018-07-01';\n```",
+      "elapsed_seconds": 33.664,
+      "stats": {
+        "created_at": "2026-11-25T05:48:37.7749659Z",
+        "done_reason": "stop",
+        "prompt_eval_count": 700,
+        "eval_count": 126,
+        "load_duration": 169393600,
+        "prompt_eval_duration": 1432701000,
+        "eval_duration": 32033460000,
+        "total_duration": 33642902700
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "model": "qwen2.5-coder:3b",
+  "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+  "variant": "baseline",
+  "resolve_filters": false,
+  "dataset": "Olist Kaggle v2",
+  "reference_columns": [
+    "paid_orders",
+    "total_paid_brl",
+    "avg_paid_per_order_brl"
+  ],
+  "executed_successfully": 0,
+  "matched": 0,
+  "cases": [
+    {
+      "id": "Q04",
+      "expected": [
+        "40273",
+        "6439657.06",
+        "159.90"
+      ],
+      "status": "database_error",
+      "sqlstate": "42702",
+      "error": "ERROR:  42702: column reference \"order_id\" is ambiguous\nLINE 3:     COUNT(DISTINCT order_id) AS total_orders,\n                           ^\nLOCATION:  scanRTEForColumn, parse_relation.c:816",
+      "replay_seconds": 0.214
+    },
+    {
+      "id": "Q05",
+      "expected": [
+        "17456",
+        "2512615.83",
+        "143.94"
+      ],
+      "status": "database_error",
+      "sqlstate": "42702",
+      "error": "ERROR:  42702: column reference \"order_id\" is ambiguous\nLINE 3:     COUNT(DISTINCT order_id) AS total_orders,\n                           ^\nLOCATION:  scanRTEForColumn, parse_relation.c:816",
+      "replay_seconds": 0.187
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "cli_ms": [
+    976.8,
+    943.7,
+    932.0
+  ],
+  "pool_ms": [
+    129.2,
+    112.4,
+    149.3
+  ],
+  "calls_per_round": 4,
+  "role": "olist_web_reader",
+  "read_only": "on",
+  "statement_timeout": "8s"
+}

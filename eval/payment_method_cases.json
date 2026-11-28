@@ -1,0 +1,61 @@
+[
+  {
+    "id": "P1", "question": "2018 年上半年，圣保罗州已送达订单的支付总额是多少？",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"]},
+    "gold_totals": {"SP": "2512615.83"}
+  },
+  {
+    "id": "P2", "previous": "P1", "question": "只看信用卡。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "credit_card", "amount_scope": "method_amount"},
+    "gold_totals": {"SP": "1989565.70"}
+  },
+  {
+    "id": "P3", "previous": "P2", "question": "换成借记卡。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "debit_card", "amount_scope": "method_amount"},
+    "gold_totals": {"SP": "30939.10"}
+  },
+  {
+    "id": "P4", "previous": "P3", "question": "恢复全部。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"]},
+    "gold_totals": {"SP": "2512615.83"}
+  },
+  {
+    "id": "P5", "previous": "P4", "question": "那信用卡订单金额呢？",
+    "expected": {"action": "clarify", "prompt_for": "amount_scope", "state": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "credit_card", "amount_scope": "pending"}}
+  },
+  {
+    "id": "P6", "previous": "P5", "question": "我指用过信用卡的订单，各种方式合计付了多少？",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "credit_card", "amount_scope": "order_total"},
+    "gold_totals": {"SP": "2015065.78"}
+  },
+  {
+    "id": "P7", "previous": "P6", "question": "改看借记卡，还是按整单算。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "debit_card", "amount_scope": "order_total"}
+  },
+  {
+    "id": "P8", "previous": "P7", "question": "改回信用卡，只算信用卡付的那部分。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "credit_card", "amount_scope": "method_amount"},
+    "gold_totals": {"SP": "1989565.70"}
+  },
+  {
+    "id": "Q1", "question": "2018 年上半年，圣保罗州已送达订单的信用卡支付总额是多少？",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["SP"], "payment_type": "credit_card", "amount_scope": "method_amount"},
+    "gold_totals": {"SP": "1989565.70"}
+  },
+  {
+    "id": "Q2", "previous": "Q1", "question": "换到 RS，其他都不变。",
+    "expected": {"intent": "payments", "start_date": "2018-01-01", "end_date_exclusive": "2018-07-01", "regions": ["RS"], "payment_type": "credit_card", "amount_scope": "method_amount"}
+  },
+  {
+    "id": "Q3", "previous": "Q2", "question": "改成 2018 年第二季度。",
+    "expected": {"intent": "payments", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["RS"], "payment_type": "credit_card", "amount_scope": "method_amount"}
+  },
+  {
+    "id": "Q4", "previous": "Q3", "question": "只看现金支付。",
+    "expected": {"action": "clarify", "prompt_for": "payment_type", "state": {"intent": "payments", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["RS"], "amount_scope": "choose_method"}}
+  },
+  {
+    "id": "Q5", "previous": "Q4", "question": "换成代金券。",
+    "expected": {"intent": "payments", "start_date": "2018-04-01", "end_date_exclusive": "2018-07-01", "regions": ["RS"], "payment_type": "voucher", "amount_scope": "method_amount"}
+  }
+]

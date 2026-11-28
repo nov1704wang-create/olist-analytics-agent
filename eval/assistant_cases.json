@@ -1,0 +1,37 @@
+[
+  {
+    "id": "A1",
+    "question": "2017 年下半年，里约热内卢州的买家里，有多少人在这半年至少下了两笔已送达订单？占买家的百分之几？",
+    "expected": {"intent": "repurchase", "start_date": "2017-07-01", "end_date_exclusive": "2018-01-01", "regions": ["RJ"]}
+  },
+  {
+    "id": "A2", "previous": "A1",
+    "question": "把地区换成米纳斯吉拉斯州呢？",
+    "expected": {"intent": "repurchase", "start_date": "2017-07-01", "end_date_exclusive": "2018-01-01", "regions": ["MG"]}
+  },
+  {
+    "id": "A3", "previous": "A2",
+    "question": "还是这个州，改查 2018 年第一季度。",
+    "expected": {"intent": "repurchase", "start_date": "2018-01-01", "end_date_exclusive": "2018-04-01", "regions": ["MG"]}
+  },
+  {
+    "id": "A4",
+    "question": "2017 年第三季度，全国已送达的订单，买家实际每单平均付了多少雷亚尔？",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["BR"]}
+  },
+  {
+    "id": "A5", "previous": "A4",
+    "question": "同样的算法，只算 RJ 呢？",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["RJ"]}
+  },
+  {
+    "id": "A6",
+    "question": "2018 年第一季度，全国商品扣掉进货成本一共赚了多少毛利？",
+    "expected": {"action": "missing_cost"}
+  },
+  {
+    "id": "A7",
+    "question": "2017 年下半年，圣保罗州的生意做得好不好？",
+    "expected": {"action": "clarify"}
+  }
+]

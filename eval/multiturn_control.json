@@ -1,0 +1,18 @@
+[
+  {
+    "id": "K1", "question": "2017 年第二季度，先给我 PR 的期间复购率。",
+    "expected": {"intent": "repurchase", "start_date": "2017-04-01", "end_date_exclusive": "2017-07-01", "regions": ["PR"]}
+  },
+  {
+    "id": "K2", "previous": "K1", "question": "分别给我 PR 和 RS 的复购率。",
+    "expected": {"intent": "repurchase", "start_date": "2017-04-01", "end_date_exclusive": "2017-07-01", "regions": ["PR", "RS"]}
+  },
+  {
+    "id": "K3", "previous": "K2", "question": "改成 2017 年第三季度，分别查 PR 和 RS 的平均每单实付。",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["PR", "RS"]}
+  },
+  {
+    "id": "K4", "previous": "K3", "question": "只看 RS。",
+    "expected": {"intent": "payments", "start_date": "2017-07-01", "end_date_exclusive": "2017-10-01", "regions": ["RS"]}
+  }
+]

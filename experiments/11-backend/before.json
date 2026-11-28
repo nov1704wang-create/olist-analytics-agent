@@ -1,0 +1,81 @@
+{
+  "samples": [
+    {
+      "case": "A1",
+      "elapsed_ms": 3530.2,
+      "model_ms": 3275,
+      "model_calls": 1,
+      "sql_calls": 1,
+      "query_ms": null
+    },
+    {
+      "case": "A2",
+      "elapsed_ms": 4508.0,
+      "model_ms": 4018,
+      "model_calls": 1,
+      "sql_calls": 2,
+      "query_ms": null
+    },
+    {
+      "case": "A3",
+      "elapsed_ms": 4350.1,
+      "model_ms": 3879,
+      "model_calls": 1,
+      "sql_calls": 2,
+      "query_ms": null
+    },
+    {
+      "case": "A1",
+      "elapsed_ms": 3390.1,
+      "model_ms": 3110,
+      "model_calls": 1,
+      "sql_calls": 1,
+      "query_ms": null
+    },
+    {
+      "case": "A2",
+      "elapsed_ms": 4481.9,
+      "model_ms": 3964,
+      "model_calls": 1,
+      "sql_calls": 2,
+      "query_ms": null
+    },
+    {
+      "case": "A3",
+      "elapsed_ms": 4391.2,
+      "model_ms": 3924,
+      "model_calls": 1,
+      "sql_calls": 2,
+      "query_ms": null
+    },
+    {
+      "case": "A1",
+      "elapsed_ms": 3476.0,
+      "model_ms": 3204,
+      "model_calls": 1,
+      "sql_calls": 1,
+      "query_ms": null
+    },
+    {
+      "case": "A2",
+      "elapsed_ms": 4355.6,
+      "model_ms": 3866,
+      "model_calls": 1,
+      "sql_calls": 2,
+      "query_ms": null
+    },
+    {
+      "case": "A3",
+      "elapsed_ms": 4139.0,
+      "model_ms": 3639,
+      "model_calls": 1,
+      "sql_calls": 2,
+      "query_ms": null
+    }
+  ],
+  "median_ms": {
+    "A1": 3476.0,
+    "A2": 4481.9,
+    "A3": 4350.1
+  }
+}

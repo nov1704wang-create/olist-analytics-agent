@@ -1,0 +1,1204 @@
+{
+  "started_at": "2026-11-25T14:38:23.984792+08:00",
+  "mode": "live",
+  "model_setup": {
+    "model": "qwen2.5-coder:3b",
+    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+    "options": {
+      "temperature": 0,
+      "seed": 42,
+      "num_ctx": 2048,
+      "num_predict": 48
+    },
+    "system": "判断运营人员的这句中文要查什么，只选择一个 intent。\nrepurchase：期间复购，包括买家人数、同一买家多次下单和复购买家占比。\npayments：有支付记录的已送达订单、实付总额或每单实付金额。\ninherit：用户只补充或修改时间、地区，或希望沿用上次的指标。\nmissing_cost：需要商品进货成本、毛利或利润。数据没有商品成本。\nclarify：指标不明确，或者需要当前两个报表以外的指标、排名、趋势、同比等计算。\n一句话明确指定新指标时选新指标。希望分别看多个地区时仍选对应的报表。",
+    "response_format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intent"
+      ],
+      "properties": {
+        "intent": {
+          "type": "string",
+          "enum": [
+            "repurchase",
+            "payments",
+            "inherit",
+            "missing_cost",
+            "clarify"
+          ]
+        }
+      }
+    },
+    "ollama_version": "0.30.8"
+  },
+  "case_file": "eval/multiturn_cases.json",
+  "cases_sha256": "bad546218d8013f389f110674795ca05dea158d6cd316dc7133128a2b58f4c25",
+  "cases": [
+    {
+      "id": "C1",
+      "question": "2017 年第二季度，先给我 PR 的期间复购率。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2017-04-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "PR"
+          ]
+        },
+        "records": {
+          "PR": {
+            "delivered_orders": "485",
+            "buyers": "476",
+            "repeat_buyers": "9",
+            "repurchase_pct": "1.8908"
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2017-04-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "PR"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "PR": {
+            "delivered_orders": "485",
+            "buyers": "476",
+            "repeat_buyers": "9",
+            "repurchase_pct": "1.8908"
+          }
+        },
+        "model_time_ms": 16003
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "PR",
+            "start_date": "2017-04-01",
+            "end_date": "2017-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "C2",
+      "previous": "C1",
+      "question": "RS 也加进来，分别给我复购率。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2017-04-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "PR",
+            "RS"
+          ]
+        },
+        "records": {
+          "PR": {
+            "delivered_orders": "485",
+            "buyers": "476",
+            "repeat_buyers": "9",
+            "repurchase_pct": "1.8908"
+          },
+          "RS": {
+            "delivered_orders": "553",
+            "buyers": "540",
+            "repeat_buyers": "11",
+            "repurchase_pct": "2.0370"
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {
+        "start_date": "2017-04-01",
+        "end_date_exclusive": "2017-07-01",
+        "regions": [
+          "PR"
+        ],
+        "intent": "repurchase"
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2017-04-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "PR",
+            "RS"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "PR": {
+            "delivered_orders": "485",
+            "buyers": "476",
+            "repeat_buyers": "9",
+            "repurchase_pct": "1.8908"
+          },
+          "RS": {
+            "delivered_orders": "553",
+            "buyers": "540",
+            "repeat_buyers": "11",
+            "repurchase_pct": "2.0370"
+          }
+        },
+        "model_time_ms": 5111
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "PR",
+            "start_date": "2017-04-01",
+            "end_date": "2017-07-01"
+          }
+        },
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "RS",
+            "start_date": "2017-04-01",
+            "end_date": "2017-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "C3",
+      "previous": "C2",
+      "question": "还是这两个州，改成 2017 年第三季度，改看平均每单实付。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2017-07-01",
+          "end_date_exclusive": "2017-10-01",
+          "regions": [
+            "PR",
+            "RS"
+          ]
+        },
+        "records": {
+          "PR": {
+            "paid_orders": "591",
+            "total_paid_brl": "86974.44",
+            "avg_paid_per_order_brl": "147.16"
+          },
+          "RS": {
+            "paid_orders": "811",
+            "total_paid_brl": "117876.20",
+            "avg_paid_per_order_brl": "145.35"
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {
+        "start_date": "2017-04-01",
+        "end_date_exclusive": "2017-07-01",
+        "regions": [
+          "PR",
+          "RS"
+        ],
+        "intent": "repurchase"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"payments\"}",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2017-07-01",
+          "end_date_exclusive": "2017-10-01",
+          "regions": [
+            "PR",
+            "RS"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "PR": {
+            "paid_orders": "591",
+            "total_paid_brl": "86974.44",
+            "avg_paid_per_order_brl": "147.16"
+          },
+          "RS": {
+            "paid_orders": "811",
+            "total_paid_brl": "117876.20",
+            "avg_paid_per_order_brl": "145.35"
+          }
+        },
+        "model_time_ms": 3365
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "PR",
+            "start_date": "2017-07-01",
+            "end_date": "2017-10-01"
+          }
+        },
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "RS",
+            "start_date": "2017-07-01",
+            "end_date": "2017-10-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "C4",
+      "previous": "C3",
+      "question": "只保留 RS。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2017-07-01",
+          "end_date_exclusive": "2017-10-01",
+          "regions": [
+            "RS"
+          ]
+        },
+        "records": {
+          "RS": {
+            "paid_orders": "811",
+            "total_paid_brl": "117876.20",
+            "avg_paid_per_order_brl": "145.35"
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {
+        "start_date": "2017-07-01",
+        "end_date_exclusive": "2017-10-01",
+        "regions": [
+          "PR",
+          "RS"
+        ],
+        "intent": "payments"
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"inherit\" }",
+        "intent_source": "previous_report",
+        "state": {
+          "start_date": "2017-07-01",
+          "end_date_exclusive": "2017-10-01",
+          "regions": [
+            "RS"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "RS": {
+            "paid_orders": "811",
+            "total_paid_brl": "117876.20",
+            "avg_paid_per_order_brl": "145.35"
+          }
+        },
+        "model_time_ms": 3863
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "RS",
+            "start_date": "2017-07-01",
+            "end_date": "2017-10-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "D1",
+      "question": "全国有多少回头客？复购率呢？",
+      "expected": {
+        "action": "clarify",
+        "prompt_for": "period",
+        "state": {
+          "intent": "repurchase",
+          "regions": [
+            "BR"
+          ]
+        }
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "regions": [
+            "BR"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "clarify",
+        "message": "想查哪段时间？请给出年份和半年或季度。",
+        "model_time_ms": 3969
+      },
+      "database_calls": [],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "D2",
+      "previous": "D1",
+      "question": "2018 年第二季度。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "BR"
+          ]
+        },
+        "records": {
+          "BR": {
+            "delivered_orders": "19646",
+            "buyers": "19391",
+            "repeat_buyers": "245",
+            "repurchase_pct": "1.2635"
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {
+        "regions": [
+          "BR"
+        ],
+        "intent": "repurchase"
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "previous_report",
+        "state": {
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "BR"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "BR": {
+            "delivered_orders": "19646",
+            "buyers": "19391",
+            "repeat_buyers": "245",
+            "repurchase_pct": "1.2635"
+          }
+        },
+        "model_time_ms": 3882
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "BR",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "D3",
+      "previous": "D2",
+      "question": "改为米纳斯吉拉斯州，别的照旧。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "MG"
+          ]
+        },
+        "records": {
+          "MG": {
+            "delivered_orders": "2243",
+            "buyers": "2217",
+            "repeat_buyers": "26",
+            "repurchase_pct": "1.1728"
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "BR"
+        ],
+        "intent": "repurchase"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"inherit\"}",
+        "intent_source": "previous_report",
+        "state": {
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "MG"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "MG": {
+            "delivered_orders": "2243",
+            "buyers": "2217",
+            "repeat_buyers": "26",
+            "repurchase_pct": "1.1728"
+          }
+        },
+        "model_time_ms": 4391
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "MG",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "D4",
+      "previous": "D3",
+      "question": "同一时期，报一下支付总额与平均每单实付。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "MG"
+          ]
+        },
+        "records": {
+          "MG": {
+            "paid_orders": "2243",
+            "total_paid_brl": "373699.68",
+            "avg_paid_per_order_brl": "166.61"
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {
+        "start_date": "2018-04-01",
+        "end_date_exclusive": "2018-07-01",
+        "regions": [
+          "MG"
+        ],
+        "intent": "repurchase"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"payments\"}",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "MG"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "MG": {
+            "paid_orders": "2243",
+            "total_paid_brl": "373699.68",
+            "avg_paid_per_order_brl": "166.61"
+          }
+        },
+        "model_time_ms": 3393
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "MG",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "E1",
+      "question": "2017 年上半年，圣保罗州的运营表现好吗？",
+      "expected": {
+        "action": "clarify",
+        "prompt_for": "metric",
+        "state": {
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ]
+        }
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "metric_unresolved",
+        "state": {
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ]
+        },
+        "action": "clarify",
+        "message": "想用什么指标衡量？目前可以查期间复购率、支付总额或平均每单实付。",
+        "model_time_ms": 3918
+      },
+      "database_calls": [],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "E2",
+      "previous": "E1",
+      "question": "用单均实付金额衡量。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ]
+        },
+        "records": {
+          "SP": {
+            "paid_orders": "5370",
+            "total_paid_brl": "801844.25",
+            "avg_paid_per_order_brl": "149.32"
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {
+        "start_date": "2017-01-01",
+        "end_date_exclusive": "2017-07-01",
+        "regions": [
+          "SP"
+        ]
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "SP": {
+            "paid_orders": "5370",
+            "total_paid_brl": "801844.25",
+            "avg_paid_per_order_brl": "149.32"
+          }
+        },
+        "model_time_ms": 3643
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "SP",
+            "start_date": "2017-01-01",
+            "end_date": "2017-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "E3",
+      "previous": "E2",
+      "question": "那毛利额是多少？",
+      "expected": {
+        "action": "missing_cost",
+        "prompt_for": "cost",
+        "state": {
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ]
+        }
+      },
+      "previous_state": {
+        "start_date": "2017-01-01",
+        "end_date_exclusive": "2017-07-01",
+        "regions": [
+          "SP"
+        ],
+        "intent": "payments"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"missing_cost\"}",
+        "intent_source": "cost_required",
+        "state": {
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ]
+        },
+        "action": "missing_cost",
+        "message": "Olist 缺少商品进货成本。计算毛利需要补充每件已售商品的成本。",
+        "model_time_ms": 3470
+      },
+      "database_calls": [],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "E4",
+      "previous": "E3",
+      "question": "那换成期间复购率，地区和时间都沿用。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ]
+        },
+        "records": {
+          "SP": {
+            "delivered_orders": "5370",
+            "buyers": "5238",
+            "repeat_buyers": "127",
+            "repurchase_pct": "2.4246"
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {
+        "start_date": "2017-01-01",
+        "end_date_exclusive": "2017-07-01",
+        "regions": [
+          "SP"
+        ]
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2017-01-01",
+          "end_date_exclusive": "2017-07-01",
+          "regions": [
+            "SP"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "SP": {
+            "delivered_orders": "5370",
+            "buyers": "5238",
+            "repeat_buyers": "127",
+            "repurchase_pct": "2.4246"
+          }
+        },
+        "model_time_ms": 4103
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "SP",
+            "start_date": "2017-01-01",
+            "end_date": "2017-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "F1",
+      "question": "只看 BA 呢？",
+      "expected": {
+        "action": "clarify",
+        "prompt_for": "metric",
+        "state": {
+          "regions": [
+            "BA"
+          ]
+        }
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "previous_report",
+        "state": {
+          "regions": [
+            "BA"
+          ]
+        },
+        "action": "clarify",
+        "message": "想用什么指标衡量？目前可以查期间复购率、支付总额或平均每单实付。",
+        "model_time_ms": 3852
+      },
+      "database_calls": [],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "F2",
+      "previous": "F1",
+      "question": "2017 年第四季度，用平均每单实付看。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2017-10-01",
+          "end_date_exclusive": "2018-01-01",
+          "regions": [
+            "BA"
+          ]
+        },
+        "records": {
+          "BA": {
+            "paid_orders": "589",
+            "total_paid_brl": "96004.18",
+            "avg_paid_per_order_brl": "163.00"
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {
+        "regions": [
+          "BA"
+        ]
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2017-10-01",
+          "end_date_exclusive": "2018-01-01",
+          "regions": [
+            "BA"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "BA": {
+            "paid_orders": "589",
+            "total_paid_brl": "96004.18",
+            "avg_paid_per_order_brl": "163.00"
+          }
+        },
+        "model_time_ms": 3545
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "BA",
+            "start_date": "2017-10-01",
+            "end_date": "2018-01-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "F3",
+      "previous": "F2",
+      "question": "换成最近三个月呢？",
+      "expected": {
+        "action": "clarify",
+        "prompt_for": "period",
+        "state": {
+          "intent": "payments",
+          "regions": [
+            "BA"
+          ]
+        }
+      },
+      "previous_state": {
+        "start_date": "2017-10-01",
+        "end_date_exclusive": "2018-01-01",
+        "regions": [
+          "BA"
+        ],
+        "intent": "payments"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"repurchase\"}",
+        "intent_source": "previous_report",
+        "state": {
+          "regions": [
+            "BA"
+          ],
+          "intent": "payments"
+        },
+        "action": "clarify",
+        "message": "请指定一个带年份的半年或季度，例如 2018 年第二季度。",
+        "model_time_ms": 3432
+      },
+      "database_calls": [],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "F4",
+      "previous": "F3",
+      "question": "2018 年第一季度就行。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01",
+          "regions": [
+            "BA"
+          ]
+        },
+        "records": {
+          "BA": {
+            "paid_orders": "671",
+            "total_paid_brl": "124350.50",
+            "avg_paid_per_order_brl": "185.32"
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {
+        "regions": [
+          "BA"
+        ],
+        "intent": "payments"
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "previous_report",
+        "state": {
+          "start_date": "2018-01-01",
+          "end_date_exclusive": "2018-04-01",
+          "regions": [
+            "BA"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "BA": {
+            "paid_orders": "671",
+            "total_paid_brl": "124350.50",
+            "avg_paid_per_order_brl": "185.32"
+          }
+        },
+        "model_time_ms": 3673
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "BA",
+            "start_date": "2018-01-01",
+            "end_date": "2018-04-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "G1",
+      "question": "2015 年第二季度，SC 有支付记录的已送达订单每单平均实付多少？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "payments",
+          "start_date": "2015-04-01",
+          "end_date_exclusive": "2015-07-01",
+          "regions": [
+            "SC"
+          ]
+        },
+        "records": {
+          "SC": {
+            "paid_orders": "0",
+            "total_paid_brl": "0.00",
+            "avg_paid_per_order_brl": null
+          }
+        },
+        "sql_file": "sql/benchmark/order_payments.sql"
+      },
+      "previous_state": {},
+      "assistant": {
+        "model_reply": "{ \"intent\": \"payments\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2015-04-01",
+          "end_date_exclusive": "2015-07-01",
+          "regions": [
+            "SC"
+          ],
+          "intent": "payments"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/order_payments.sql",
+        "records": {
+          "SC": {
+            "paid_orders": "0",
+            "total_paid_brl": "0.00",
+            "avg_paid_per_order_brl": null
+          }
+        },
+        "model_time_ms": 3617
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+          "params": {
+            "region": "SC",
+            "start_date": "2015-04-01",
+            "end_date": "2015-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "G2",
+      "previous": "G1",
+      "question": "同一地区同一时间，换成复购率。",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2015-04-01",
+          "end_date_exclusive": "2015-07-01",
+          "regions": [
+            "SC"
+          ]
+        },
+        "records": {
+          "SC": {
+            "delivered_orders": "0",
+            "buyers": "0",
+            "repeat_buyers": "0",
+            "repurchase_pct": null
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {
+        "start_date": "2015-04-01",
+        "end_date_exclusive": "2015-07-01",
+        "regions": [
+          "SC"
+        ],
+        "intent": "payments"
+      },
+      "assistant": {
+        "model_reply": "{ \"intent\": \"repurchase\" }",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2015-04-01",
+          "end_date_exclusive": "2015-07-01",
+          "regions": [
+            "SC"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "SC": {
+            "delivered_orders": "0",
+            "buyers": "0",
+            "repeat_buyers": "0",
+            "repurchase_pct": null
+          }
+        },
+        "model_time_ms": 5309
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "SC",
+            "start_date": "2015-04-01",
+            "end_date": "2015-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    },
+    {
+      "id": "G3",
+      "previous": "G2",
+      "question": "仍然是 SC，改为 2018 年第二季度，复购率多少？",
+      "expected": {
+        "action": "query",
+        "state": {
+          "intent": "repurchase",
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SC"
+          ]
+        },
+        "records": {
+          "SC": {
+            "delivered_orders": "676",
+            "buyers": "669",
+            "repeat_buyers": "7",
+            "repurchase_pct": "1.0463"
+          }
+        },
+        "sql_file": "sql/benchmark/period_repurchase.sql"
+      },
+      "previous_state": {
+        "start_date": "2015-04-01",
+        "end_date_exclusive": "2015-07-01",
+        "regions": [
+          "SC"
+        ],
+        "intent": "repurchase"
+      },
+      "assistant": {
+        "model_reply": "{\"intent\": \"repurchase\"}",
+        "intent_source": "model_and_metric_words",
+        "state": {
+          "start_date": "2018-04-01",
+          "end_date_exclusive": "2018-07-01",
+          "regions": [
+            "SC"
+          ],
+          "intent": "repurchase"
+        },
+        "action": "query",
+        "sql_file": "sql/benchmark/period_repurchase.sql",
+        "records": {
+          "SC": {
+            "delivered_orders": "676",
+            "buyers": "669",
+            "repeat_buyers": "7",
+            "repurchase_pct": "1.0463"
+          }
+        },
+        "model_time_ms": 3312
+      },
+      "database_calls": [
+        {
+          "sql_sha256": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260",
+          "params": {
+            "region": "SC",
+            "start_date": "2018-04-01",
+            "end_date": "2018-07-01"
+          }
+        }
+      ],
+      "failed_checks": [],
+      "passed": true
+    }
+  ],
+  "application_sha256": {
+    "scripts/ask.py": "fa7266d9aafb3331361e42e80fdc1fcbd953a4ef34dd6e0792935ada4dddd6e2",
+    "scripts/payment_plan.py": "4f0c0f65e0892f3dc3655f65dda749ebaa86e6bf2df0aa19085113c9e8d026a3",
+    "scripts/olist_db.py": "4caed6b99125f9deacb84f199e54abd378a97ccd0df8484643324354c8b9f8e3",
+    "sql/benchmark/order_payments.sql": "9e94acc6530dcb83a7998efc8e7943be6e252df043560387ca9157ff83e6783b",
+    "sql/benchmark/period_repurchase.sql": "45271fdc06a19fb1afc6d3a0aedb8624cae55add23f9160d483cfb40a8cdc260"
+  },
+  "passed": 19,
+  "dialogues": {
+    "C1": {
+      "turns": 4,
+      "passed": 4,
+      "all_passed": true
+    },
+    "D1": {
+      "turns": 4,
+      "passed": 4,
+      "all_passed": true
+    },
+    "E1": {
+      "turns": 4,
+      "passed": 4,
+      "all_passed": true
+    },
+    "F1": {
+      "turns": 4,
+      "passed": 4,
+      "all_passed": true
+    },
+    "G1": {
+      "turns": 3,
+      "passed": 3,
+      "all_passed": true
+    }
+  }
+}

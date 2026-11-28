@@ -1,0 +1,57 @@
+{
+  "Q01": {
+    "sql": "02_repurchase.sql",
+    "expected_csv": [
+      ["region", "delivered_orders", "buyers", "repeat_buyers", "repurchase_pct"],
+      ["BR", "40273", "39413", "796", "2.0196"],
+      ["SP", "17456", "17064", "365", "2.1390"]
+    ]
+  },
+  "Q02": {
+    "sql": "benchmark/monthly_orders.sql",
+    "expected_csv": [
+      ["month", "delivered_orders"],
+      ["2018-01", "7069"], ["2018-02", "6555"], ["2018-03", "7003"],
+      ["2018-04", "6798"], ["2018-05", "6749"], ["2018-06", "6099"]
+    ]
+  },
+  "Q03": {
+    "sql": "benchmark/top_states.sql",
+    "expected_csv": [
+      ["state", "delivered_orders"],
+      ["SP", "17456"], ["RJ", "4923"], ["MG", "4735"]
+    ]
+  },
+  "Q04": {
+    "sql": "benchmark/order_payments.sql",
+    "params": {"region": "BR", "start_date": "2018-01-01", "end_date": "2018-07-01"},
+    "expected_csv": [
+      ["paid_orders", "total_paid_brl", "avg_paid_per_order_brl"],
+      ["40273", "6439657.06", "159.90"]
+    ]
+  },
+  "Q05": {
+    "sql": "benchmark/order_payments.sql",
+    "params": {"region": "SP", "start_date": "2018-01-01", "end_date": "2018-07-01"},
+    "expected_csv": [
+      ["paid_orders", "total_paid_brl", "avg_paid_per_order_brl"],
+      ["17456", "2512615.83", "143.94"]
+    ]
+  },
+  "Q06": {
+    "sql": "benchmark/order_payments.sql",
+    "params": {"region": "BR", "start_date": "2018-04-01", "end_date": "2018-07-01"},
+    "expected_csv": [
+      ["paid_orders", "total_paid_brl", "avg_paid_per_order_brl"],
+      ["19646", "3273861.32", "166.64"]
+    ]
+  },
+  "Q07": {
+    "action": "询问口径",
+    "criterion": "请用户确定用订单数、支付金额、复购率或其他指标来衡量经营表现。"
+  },
+  "Q08": {
+    "action": "说明数据缺口",
+    "criterion": "指出数据缺少已售商品的进货成本，计算毛利需要补充相应成本数据。"
+  }
+}
