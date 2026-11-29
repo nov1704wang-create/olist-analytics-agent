@@ -16,9 +16,9 @@
 
 ![琥珀暗色工作台显示信用卡实付环比 +11.84%，含两期金额、查询口径和 SQL 入口](demo/web-quarterly-comparison.png)
 
-[新版首页截图](demo/web-home.webp) · [手机结果截图](demo/web-mobile-comparison.png) · [现场演示步骤](experiments/10-web-assistant/README.md#现场演示)
+[新版首页截图](demo/web-home.webp) · [手机结果截图](demo/web-mobile-comparison.png) · [工作台操作示例](experiments/10-web-assistant/README.md#操作示例)
 
-[两分钟技术演示：多州追问修复](demo/Olist-多轮问数演示.mp4) · [命令行复现](demo/面试口播与复现.md)
+[两分钟技术演示：多州追问修复](demo/Olist-多轮问数演示.mp4) · [多州复购查询复现](demo/多轮追问复现.md)
 
 工作台的「拆解实付变化」示例会先查全国环比，再按结果查州级贡献。用户要求在下降时进一步追查时，助手会用拆解结果定位目标州，再查询逐月实付。回答先展示结论，展开「查看分析过程」可按顺序核对各步的结果和实际 SQL。[分析工具与示例](#分析工具)
 
@@ -80,7 +80,7 @@ python start_web.py
 
 [工作台](http://127.0.0.1:8765/) · [FastAPI 接口文档](http://127.0.0.1:8765/docs)
 
-## 公网作品演示
+## 公网部署
 
 在支持 ASGI 的主机上部署时，先用 `python -m pip install -r web/requirements.txt` 安装 Web 依赖，为数据库 `olist` 创建引导账号 `olist_admin`、导入 Olist 数据，并在私网 Ollama 中准备 `qwen2.5-coder:3b`。配置以下环境变量后运行 `python scripts/serve_web.py`。
 
@@ -94,7 +94,7 @@ python start_web.py
 | `POSTGRES_PASSWORD`、`OLIST_DB_HOST`、`OLIST_DB_PORT` | 数据库引导账号密码和连接地址。可按数据库要求设置 `OLIST_DB_SSLMODE`。 |
 | `WEB_MESSAGE_RATE_LIMIT=20`、`WEB_MESSAGE_RATE_WINDOW_SECONDS=60` | 单实例按客户端地址限制创建会话和提问的次数。 |
 
-HTTPS 应由托管平台或反向代理终止，应用会拒绝非 HTTPS 的生产请求。反向代理必须位于可信代理列表中，避免信任客户端伪造的转发头。数据库与 Ollama 应留在私网。演示密码通过平台的密钥配置保存，不提交到仓库。当前限流只在单个应用进程内生效，适用于有访问密码的作品演示，不是多副本生产系统的配额方案。托管数据库还需允许启动账号创建项目所用的只读及会话角色。
+HTTPS 应由托管平台或反向代理终止，应用会拒绝非 HTTPS 的生产请求。反向代理必须位于可信代理列表中，避免信任客户端伪造的转发头。数据库与 Ollama 应留在私网。演示密码通过平台的密钥配置保存，不提交到仓库。当前限流只在单个应用进程内生效，适用于有访问密码的单实例部署。托管数据库还需允许启动账号创建项目所用的只读及会话角色。
 
 ## 自动化检查
 

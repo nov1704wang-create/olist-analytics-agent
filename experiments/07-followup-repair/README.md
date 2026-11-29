@@ -42,7 +42,7 @@ python scripts/check_assistant.py --replay experiments/07-followup-repair/live.j
 python scripts/check_assistant.py --replay experiments/07-followup-repair/new-live.json
 ```
 
-要现场演示，在一个窗口运行 `python scripts/ask.py --serve-model`，再从项目目录的另一个窗口运行下面的命令。用 `--show-sql` 可以看到第二问分别查询了哪两个州。
+复现地区追加时，在一个窗口运行 `python scripts/ask.py --serve-model`，再从项目目录的另一个窗口运行下面的命令。用 `--show-sql` 可以看到第二问分别查询了哪两个州。
 
 ```powershell
 python scripts/ask.py --show-sql "2017 年第二季度，先给我 PR 的期间复购率。" "RS 也加进来，分别给我复购率。" "只保留 RS。"
