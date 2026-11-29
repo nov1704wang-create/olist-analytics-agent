@@ -5,7 +5,7 @@ const turns = [];
 let sessionId = null;
 let busy = false;
 let retry = null;
-let drawerTrigger = null;
+const narrowLayout = window.matchMedia("(max-width: 760px)");
 const regionNames = {BR:"全国", SP:"圣保罗州", RJ:"里约热内卢州", MG:"米纳斯吉拉斯州"};
 
 function element(tag, cls, value) {
@@ -13,16 +13,6 @@ function element(tag, cls, value) {
   if (cls) node.className = cls;
   if (value !== undefined) node.textContent = value;
   return node;
-}
-function icon(name) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("class", "icon");
-  svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(ns, "use");
-  use.setAttribute("href", "#i-" + name);
-  svg.append(use);
-  return svg;
 }
 function regionName(code) {
   return regionNames[code] ? regionNames[code] + "（" + code + "）" : code;
@@ -45,7 +35,17 @@ function signed(value) {
   return (Number(value) > 0 ? "+" : "") + numberText(value);
 }
 function displayConditions(turn) {
-  byId("conditions-title").textContent = turn ? "第 " + turn.number + " 轮查询条件" : "查询条件";
+  const chatting = turn?.result.action === "chat";
+  if (chatting) {
+    const number = turn.number;
+    turn = turns.findLast(item => item.number < number && item.result.action !== "chat");
+  }
+  const hidePanel = chatting && !turn;
+  byId("query-view").classList.toggle("without-conditions", hidePanel);
+  byId("context").hidden = hidePanel;
+  byId("filter-toggle").hidden = hidePanel;
+  byId("conditions-title").textContent = turn
+    ? (chatting ? "上次查询 · 第 " : "第 ") + turn.number + " 轮查询条件" : "本轮口径";
   byId("conditions-empty").hidden = Boolean(turn);
   if (!turn) {
     byId("conditions").replaceChildren();
@@ -75,8 +75,7 @@ const recordFields = {
 };
 function comparisonGroup(state, region, amounts, maximum) {
   const group = element("section", "result-group comparison");
-  const header = element("div", "result-header");
-  header.append(element("h3", "region-title", regionName(region)), element("span", "currency", "金额单位 BRL"));
+  if (state.regions.length > 1) group.append(element("h3", "region-title", regionName(region)));
   const change = Number(amounts.change_brl);
   const changeLine = element("div", "comparison-change");
   if (amounts.change_pct === null) {
@@ -105,22 +104,21 @@ function comparisonGroup(state, region, amounts, maximum) {
     row.append(label, amount);
     bars.append(row);
   }
-  group.append(header, changeLine, bars);
+  group.append(element("p", "currency-note", "金额单位 BRL"), changeLine, bars);
   return group;
 }
 function resultGroup(turn, region, record) {
   const group = element("section", "result-group");
-  const payments = turn.result.state.intent === "payments";
-  const header = element("div", "result-header");
-  header.append(element("h3", "region-title", regionName(region)));
-  if (payments) header.append(element("span", "currency", "金额单位 BRL"));
-  group.append(header);
+  const state = turn.result.state;
+  const payments = state.intent === "payments";
+  if (state.regions.length > 1) group.append(element("h3", "region-title", regionName(region)));
   const grid = element("dl", payments ? "metric-grid" : "metric-grid repurchase");
   const primary = payments ? "total_paid_brl" : "repurchase_pct";
   for (const key of [primary, ...Object.keys(record).filter(k => k !== primary)]) {
     const value = record[key];
     const [label, unit] = recordFields[key];
-    addMetric(grid, label, value === null ? "无合格订单" : numberText(value) + unit,
+    const amountLabel = payments && ["total_paid_brl", "avg_paid_per_order_brl"].includes(key) ? label + "（BRL）" : label;
+    addMetric(grid, amountLabel, value === null ? "无合格订单" : numberText(value) + unit,
               key === primary ? "highlight" : "", value === null);
   }
   group.append(grid);
@@ -296,11 +294,23 @@ function appendAnalysis(card, turn) {
   if (!traceMatches) details.append(evidence(turn));
   card.append(details);
 }
-function questionButton(text, cls = "chip") {
-  const button = element("button", cls, text);
+function questionButton(text) {
+  const button = element("button", "chip", text);
   button.type = "button";
   button.addEventListener("click", () => sendQuestion(text));
   return button;
+}
+function answerTitle(result) {
+  if (result.action === "chat") return "Olist 助手";
+  if (result.action === "analysis") return "经营分析";
+  if (result.action === "clarify") return "需要补充条件";
+  if (result.action !== "query") return "数据说明";
+
+  const {regions, intent, payment_type, amount_scope} = result.state;
+  const region = regions.length === 1 ? (regionNames[regions[0]] || regions[0]) : "";
+  if (intent !== "payments") return region + "期间复购率";
+  const method = amount_scope === "method_amount" ? analysisPayments[payment_type] || "" : "";
+  return region + method + (result.comparison_records ? "实付环比" : "实付总额");
 }
 function makeTurn(turn, latest) {
   const result = turn.result;
@@ -309,16 +319,9 @@ function makeTurn(turn, latest) {
   article.tabIndex = -1;
   article.dataset.requestId = turn.request_id;
   article.setAttribute("aria-label", "第 " + turn.number + " 轮");
-  article.append(element("div", "user-bubble", turn.question));
   const card = element("div", "answer-card");
-  const heading = element("div", "answer-heading");
-  const mark = element("span", "answer-badge");
-  mark.append(icon(["query", "analysis"].includes(result.action) ? "chart" : "chat"));
-  const label = result.action === "query" ? (result.comparison_records ? "季度实付对比" :
-    (result.state.intent === "payments" ? "订单支付结果" : "期间复购结果")) :
-    (result.action === "analysis" ? "经营分析" : result.action === "clarify" ? "需要补充条件" : "数据说明");
-  heading.append(mark, document.createTextNode(label), element("small", "turn-number", "第 " + turn.number + " 轮"));
-  card.append(heading);
+  card.append(element("p", "request", "第 " + turn.number + " 轮 · " + turn.question),
+              element("h2", "answer-heading", answerTitle(result)));
   if (result.action === "query") {
     const comparisons = result.comparison_records;
     const scope = comparisons ? [] : [periodName(result.state)];
@@ -343,24 +346,23 @@ function makeTurn(turn, latest) {
       card.append(choices);
     }
   }
-  if (result.action !== "analysis") card.append(evidence(turn));
+  if (result.action !== "analysis" && result.action !== "chat") card.append(evidence(turn));
   article.append(card);
   return article;
 }
 function updateHistory() {
   const history = byId("history");
   history.replaceChildren();
-  byId("history-count").textContent = String(turns.length);
-  if (!turns.length) history.append(element("p", "history-empty", "提问后可在这里回看每一轮。"));
+  if (!turns.length) history.append(element("p", "history-empty", "查询后，可以在这里回看每一轮的结果。"));
   for (const turn of turns) {
     const button = element("button", "history-item");
     button.type = "button";
     button.title = turn.question;
     button.dataset.turn = String(turn.number);
     button.setAttribute("aria-controls", "turn-" + turn.number);
-    button.append(icon("chat"), element("span", "", turn.question));
+    button.append(element("small", "", "第 " + turn.number + " 轮"), element("span", "", turn.question));
     button.addEventListener("click", () => {
-      closeDrawers();
+      showPage("query");
       selectTurn(turn, true);
     });
     history.append(button);
@@ -380,25 +382,42 @@ function selectTurn(turn, jump = false) {
   if (reviewing) article.classList.add("reviewed");
   displayConditions(turn);
   byId("review-notice").hidden = !reviewing;
+  const currentQuery = turns.findLast(item => item.result.action !== "chat");
+  const reviewContext = currentQuery ? "，追问将沿用第 " + currentQuery.number + " 轮条件" : "";
   byId("review-message").textContent = reviewing
-    ? "正在回看第 " + turn.number + " 轮，追问将沿用第 " + latest.number + " 轮条件。" : "";
-  byId("followups").hidden = reviewing;
+    ? "正在回看第 " + turn.number + " 轮" + reviewContext + "。" : "";
+  const followups = byId("followups");
+  if (followups) followups.hidden = reviewing;
   if (jump && article) {
     article.focus({preventScroll:true});
     article.scrollIntoView({block:"start"});
   }
 }
 function updateFollowups(turn) {
-  const area = byId("followups");
-  area.replaceChildren();
-  if (!turn || turn.result.action !== "query" || turn.result.state.intent !== "payments") return;
-  const state = turn.result.state;
+  byId("followups")?.remove();
+  if (!turn) return;
+  const chatting = turn.result.action === "chat";
+  const queryTurn = chatting ? turns.findLast(item => item.result.action !== "chat") : turn;
+  if (!queryTurn) return;
+  const state = queryTurn.result.state;
   const q = [];
-  if (!state.comparison && periodName(state).endsWith("季度")) q.push("和上个季度比呢？");
-  if (state.payment_type === "credit_card") q.push("换成借记卡呢？");
-  if (state.payment_type !== "credit_card") q.push("只看信用卡。");
-  if (state.comparison) q.push("只看本期。");
-  q.slice(0,2).forEach(s => area.append(questionButton(s)));
+  if (queryTurn.result.action === "query" && state.intent === "payments") {
+    if (!state.comparison && periodName(state).endsWith("季度")) q.push("和上个季度比呢？");
+    if (state.payment_type === "credit_card") q.push("换成借记卡呢？");
+    if (state.payment_type !== "credit_card") q.push("只看信用卡。");
+    if (state.comparison) q.push("只看本期。");
+  } else if (chatting && queryTurn.result.action === "clarify") {
+    q.push(...queryTurn.choices);
+  }
+  if (!q.length) return;
+  const area = element("div", "followups");
+  area.id = "followups";
+  area.setAttribute("aria-label", "可继续追问");
+  area.append(element("span", "", "继续查"));
+  (queryTurn.result.action === "query" ? q.slice(0,2) : q).forEach(s => area.append(questionButton(s)));
+  const card = byId("turn-" + turn.number).querySelector(".answer-card");
+  if (chatting) card.append(area);
+  else card.querySelector(".evidence").before(area);
 }
 function refreshControls() {
   const sendingAllowed = Boolean(sessionId) && !busy;
@@ -416,8 +435,15 @@ function setLanding(visible) {
   const input = byId("question");
   const restoreFocus = composer.parentElement !== slot && document.activeElement === input;
   if (composer.parentElement !== slot) slot.append(composer);
+  const examples = byId("example-queries");
+  const examplesSlot = byId(visible ? "home-examples" : "conversation-dock");
+  if (examples.parentElement !== examplesSlot) {
+    examplesSlot.append(examples);
+    examples.open = visible;
+  }
   byId("welcome").hidden = !visible;
-  input.placeholder = visible ? "输入你想了解的运营问题…" : "继续追问，或输入新的运营问题…";
+  byId("app").classList.toggle("landing", visible);
+  input.placeholder = visible ? "例如，圣保罗州第二季度的信用卡实付是多少？" : "继续聊天，或输入查询";
   if (restoreFocus) input.focus({preventScroll:true});
 }
 function renderSession() {
@@ -479,8 +505,12 @@ async function startSession(restore = false) {
     renderSession();
     if (turns.length) byId("turn-" + turns.at(-1).number).scrollIntoView({block:"start"});
     else byId("chat-scroll").scrollTop = 0;
-    closeDrawers();
+    if (!restore) {
+      showPage("query");
+      byId("question").focus({preventScroll:true});
+    }
   } catch (error) {
+    if (!restore) showPage("query");
     feedback(restore ? "无法连接本地服务，服务恢复后可刷新重试。" : "无法建立新会话，请稍后重试。");
   } finally {
     busy = false;
@@ -496,8 +526,10 @@ async function sendQuestion(input) {
   rememberSession();
   busy = true;
   feedback();
+  const moveFocus = document.activeElement?.matches(".example,.chip,#send");
   byId("question").value = "";
   setLanding(false);
+  if (moveFocus) byId("question").focus({preventScroll:true});
   selectTurn(turns.at(-1));
   byId("pending-question").textContent = text;
   byId("pending").hidden = false;
@@ -532,46 +564,57 @@ async function sendQuestion(input) {
     refreshControls();
   }
 }
-function closeDrawers() {
-  byId("sidebar").classList.remove("open");
-  byId("context").classList.remove("open");
+function closeConditions(restoreFocus = true) {
+  const wasOpen = !byId("scrim").hidden;
+  if (!wasOpen) return;
+  const panel = byId("context");
+  panel.classList.remove("open");
+  panel.removeAttribute("role");
+  panel.removeAttribute("aria-modal");
   byId("scrim").hidden = true;
-  for (const id of ["menu-toggle","filter-toggle"]) byId(id).setAttribute("aria-expanded","false");
-  if (drawerTrigger) drawerTrigger.focus();
-  drawerTrigger = null;
+  byId("filter-toggle").setAttribute("aria-expanded", "false");
+  for (const node of document.querySelectorAll(".topbar,.chat-pane,#conversation-dock")) node.inert = false;
+  if (restoreFocus) byId("filter-toggle").focus();
 }
-function openDrawer(id, trigger) {
-  closeDrawers();
-  drawerTrigger = trigger;
-  byId(id).classList.add("open");
-  trigger.setAttribute("aria-expanded","true");
+function openConditions() {
+  const panel = byId("context");
+  panel.classList.add("open");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "true");
+  byId("filter-toggle").setAttribute("aria-expanded", "true");
   byId("scrim").hidden = false;
-  byId(id).querySelector(".drawer-close")?.focus();
+  for (const node of document.querySelectorAll(".topbar,.chat-pane,#conversation-dock")) node.inert = true;
+  byId("close-conditions").focus();
 }
-for (const [id, target] of [["menu-toggle","sidebar"],["filter-toggle","context"]]) {
-  byId(id).addEventListener("click", event => openDrawer(target,event.currentTarget));
-  const close = element("button", "drawer-close icon-button");
-  close.type = "button";
-  close.setAttribute("aria-label","关闭面板");
-  close.append(icon("close"));
-  close.addEventListener("click", closeDrawers);
-  byId(target).prepend(close);
-}
-byId("scrim").addEventListener("click",closeDrawers);
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && drawerTrigger) closeDrawers();
-  if (event.key === "Tab" && drawerTrigger) {
-    const panel = document.querySelector(".open");
-    const tabbable = [...panel.querySelectorAll("button:not(:disabled),a[href]")];
-    const target = event.shiftKey ? tabbable[0] : tabbable.at(-1);
-    if (document.activeElement === target) {
-      event.preventDefault();
-      (event.shiftKey ? tabbable.at(-1) : tabbable[0]).focus();
-    }
+function showPage(page) {
+  const app = byId("app");
+  if (app.dataset.page === page) return;
+  closeConditions(false);
+  app.dataset.page = page;
+  for (const name of ["query", "dataset", "history"]) {
+    byId(name + "-view").hidden = name !== page;
+    const button = byId(name + "-page");
+    if (name === page) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   }
+  if (page === "query") {
+    const selected = byId("history").querySelector("[aria-current]");
+    byId("turn-" + selected?.dataset.turn)?.scrollIntoView({block:"start"});
+  }
+}
+document.querySelectorAll("button[data-page]").forEach(button => button.addEventListener("click", () => {
+  showPage(button.dataset.page);
+  if (button.closest(".secondary-view")) byId(button.dataset.page + "-page").focus();
+}));
+byId("filter-toggle").addEventListener("click", openConditions);
+byId("close-conditions").addEventListener("click", () => closeConditions());
+byId("scrim").addEventListener("click", () => closeConditions());
+document.addEventListener("keydown", event => {
+  if (byId("scrim").hidden) return;
+  if (event.key === "Escape") closeConditions();
+  if (event.key === "Tab") event.preventDefault();
 });
-window.matchMedia("(max-width:1120px)").addEventListener("change",closeDrawers);
-window.matchMedia("(max-width:760px)").addEventListener("change",closeDrawers);
+narrowLayout.addEventListener("change", () => closeConditions());
 byId("new-chat").addEventListener("click", () => startSession());
 byId("return-latest").addEventListener("click", () => selectTurn(turns.at(-1), true));
 byId("transcript").addEventListener("click", event => {

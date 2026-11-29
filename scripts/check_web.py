@@ -27,6 +27,9 @@ CASES = {
     "E1": "2016 年第四季度，圣保罗州借记卡支付总额比上季度多多少？",
     "E2": "2016 年第一季度，圣保罗州借记卡支付总额比上季度多多少？",
     "R1": "2018 年上半年，圣保罗州的期间复购率是多少？",
+    "CHAT": "我今天有点累，可以讲个笑话吗？",
+    "CHAT2": "再来一个",
+    "A5": "和上个季度比呢？",
 }
 
 
@@ -37,6 +40,12 @@ def create_window_session(page, navigate):
     assert response.status == 201
     expect(page.locator("#connection")).to_have_text("本地会话 · 0 轮问答")
     return response.json()["session_id"]
+
+
+def new_query(page):
+    page.locator("#history-page").click()
+    expect(page.locator("#history-view")).to_be_visible()
+    page.locator("#new-chat").click()
 
 
 def submit(page, session_id, key, via, log):
@@ -51,7 +60,8 @@ def submit(page, session_id, key, via, log):
             else:
                 page.get_by_role("button", name="发送", exact=True).click()
         elif via == "example":
-            page.locator(".example").filter(has_text=question).click()
+            selector = ".example[data-question=" + json.dumps(question, ensure_ascii=False) + "]"
+            page.locator(selector).click()
         else:
             page.get_by_role("button", name=question, exact=True).click()
     response = event.value
@@ -61,7 +71,8 @@ def submit(page, session_id, key, via, log):
     article = page.locator(f"#turn-{turn['number']}")
     expect(article).to_be_visible()
     expect(page.locator("#new-chat")).to_be_enabled()
-    expect(article.locator("summary")).to_contain_text(f"{len(turn['queries'])} 次 SQL 查询")
+    if turn["result"]["action"] != "chat":
+        expect(article.locator("summary")).to_contain_text(f"{len(turn['queries'])} 次 SQL 查询")
     log[key] = {"turn": turn["number"], "question": question, "action": turn["result"]["action"],
                 "state": turn["result"]["state"], "records": turn["result"].get("records"),
                 "comparison": turn["result"].get("comparison_records"), "message": turn["result"].get("message"),
@@ -94,7 +105,11 @@ def check_bars(turn, article):
     keys = ("current_paid_brl", "previous_paid_brl")
     maximum = max(float(pair[key]) for pair in pairs.values() for key in keys)
     for region, pair in pairs.items():
-        group = article.locator(".comparison").filter(has=article.page.get_by_role("heading", name=f"（{region}）", exact=False))
+        if len(pairs) == 1:
+            group = article.locator(".comparison").first
+        else:
+            group = article.locator(".comparison").filter(
+                has=article.page.get_by_role("heading", name=f"（{region}）", exact=False))
         for i, key in enumerate(keys):
             row = group.locator(".bar-row").nth(i)
             expect(row.locator(".bar-amount")).to_have_text(f"{float(pair[key]):,.2f}")
@@ -179,8 +194,9 @@ def run(args):
         expect(a.locator("#turn-2 details")).to_have_attribute("open", "")
         expect(a.locator("#conditions")).to_contain_text("借记卡")
         screenshot(a, "quarter-comparison")
+        a.locator("#history-page").click()
         a.locator("#history button").nth(1).click()
-        expect(a.locator("#history [aria-current=true]")).to_have_text(CASES["A2"])
+        expect(a.locator("#history [aria-current=true] span")).to_have_text(CASES["A2"])
         expect(a.locator("#conditions-title")).to_have_text("第 2 轮查询条件")
         expect(a.locator("#conditions")).to_contain_text("信用卡")
         expect(a.locator("#turn-2 .sql")).to_be_visible()
@@ -201,13 +217,10 @@ def run(args):
         assert len(ctx.request.get(url).json()["turns"]) == 3
         assert ctx.request.post(url + "/messages", data={"question": "和上季度比呢？", "expected_turns": 0}).status == 409
 
-        c_id = create_window_session(b, lambda: b.locator("#new-chat").click())
+        c_id = create_window_session(b, lambda: new_query(b))
         assert c_id not in (a_id, b_id)
-        if b.locator("#filter-toggle").is_visible():
-            b.locator("#filter-toggle").click()
-        expect(b.locator("#conditions-empty")).to_be_visible()
-        if b.locator("#context .drawer-close").is_visible():
-            b.locator("#context .drawer-close").click()
+        expect(b.locator("#home-composer #composer")).to_be_visible()
+        expect(b.locator("#context")).to_be_hidden()
         expect(b.locator("#transcript article")).to_have_count(0)
         c1, card = submit(b, c_id, "C1", "input", log)
         assert c1["queries"] == [] and c1["choices"] == [CASES["C2"], CASES["C4"]]
@@ -231,12 +244,14 @@ def run(args):
         expect(a.locator("#context")).to_be_visible()
         expect(a.locator("#conditions")).to_contain_text("圣保罗州")
         a.locator("#context .drawer-close").click()
-        a.locator("#menu-toggle").click()
+        a.locator("#history-page").click()
+        expect(a.locator("#history-view")).to_be_visible()
         a.locator("#history .history-item").last.click()
         expect(a.locator("#turn-3")).to_be_visible()
         screenshot(a, "mobile-comparison")
 
-        a.locator("#menu-toggle").click()
+        a.locator("#history-page").click()
+        expect(a.locator("#history-view")).to_be_visible()
         a.locator("#history button").nth(1).click()
         a.locator("#filter-toggle").click()
         expect(a.locator("#conditions")).to_contain_text("信用卡")
@@ -246,7 +261,7 @@ def run(args):
         expect(card.locator(".metric.highlight")).to_contain_text("19,164.15")
         expect(a.locator("#review-notice")).to_be_hidden()
 
-        d_id = create_window_session(b, lambda: b.locator("#new-chat").click())
+        d_id = create_window_session(b, lambda: new_query(b))
         submit(b, d_id, "D1", "input", log)
         d2, card = submit(b, d_id, "D2", "input", log)
         assert set(d2["result"]["comparison_records"]) == {"SP", "RJ"}
@@ -254,7 +269,7 @@ def run(args):
         expect(card).to_contain_text("环比下降")
         expect(card).to_contain_text("-2.47%")
         check_bars(d2, card)
-        e_id = create_window_session(b, lambda: b.locator("#new-chat").click())
+        e_id = create_window_session(b, lambda: new_query(b))
         for key, current in [("E1", "241.73"), ("E2", "0.00")]:
             turn, card = submit(b, e_id, key, "input", log)
             pair = turn["result"]["comparison_records"]["SP"]
@@ -263,11 +278,26 @@ def run(args):
             expect(card.locator(".comparison")).not_to_contain_text("%")
             check_bars(turn, card)
 
-        r_id = create_window_session(b, lambda: b.locator("#new-chat").click())
+        r_id = create_window_session(b, lambda: new_query(b))
         repurchase, card = submit(b, r_id, "R1", "example", log)
         pct = repurchase["result"]["records"]["SP"]["repurchase_pct"]
         expect(card.locator(".metric.highlight")).to_contain_text("期间复购率")
         expect(card.locator(".metric.highlight dd")).to_have_text(pct + "%")
+
+        chat, card = submit(a, a_id, "CHAT", "input", log)
+        assert chat["result"]["action"] == "chat" and chat["queries"] == []
+        assert chat["result"]["state"] == a4["result"]["state"]
+        expect(card).to_contain_text("Olist 助手")
+        expect(card).not_to_contain_text("SQL 查询")
+        expect(a.locator("#conditions")).to_contain_text("借记卡")
+
+        next_chat, card = submit(a, a_id, "CHAT2", "input", log)
+        assert next_chat["result"]["action"] == "chat" and next_chat["queries"] == []
+        expect(card.locator(".answer-message")).not_to_be_empty()
+
+        a5, card = submit(a, a_id, "A5", "button", log)
+        check_comparison(a5, card, ("19164.15", "11774.95", "7389.20", "62.75"))
+        check_calls(a5, "SP", [quarter, prior], "debit_card")
 
         docs = ctx.new_page()
         docs.goto(base + "/docs")

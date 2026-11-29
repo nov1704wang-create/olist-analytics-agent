@@ -22,7 +22,7 @@ from psycopg.errors import QueryCanceled
 from psycopg.types.json import Jsonb
 from psycopg_pool import PoolTimeout
 
-from ask import HOST, MODEL, answer, model_environment
+from ask import CHAT_HISTORY_LIMIT, HOST, MODEL, answer, model_environment
 from olist_db import ROOT
 from payment_scope import METHODS, exclusion_choices, scope_label
 from web_db import open_database
@@ -142,7 +142,7 @@ def get_session(session_id: UUID):
 
 def payment_options(result):
     state = result["state"]
-    if state.get("intent") != "payments":
+    if result["action"] == "chat" or state.get("intent") != "payments":
         return None, []
     scope = state.get("amount_scope")
     if scope == "pending_exclusion":
@@ -164,14 +164,28 @@ def post_message(session_id: UUID, message: Question):
             if saved[0]["question"] != message.question:
                 raise HTTPException(409, "该请求编号已经用于另一个问题。")
             return Turn.model_validate(saved[0])
-        latest = conn.execute("SELECT number, payload->'result'->'state' FROM olist_chat.turns "
+        latest = conn.execute("SELECT number, payload->'result'->'state', payload->'result'->>'action' "
+                              "FROM olist_chat.turns "
                               "WHERE session_id = %s ORDER BY number DESC LIMIT 1", (session_id,)).fetchone()
-        count, previous = latest or (0, {})
+        count, previous, latest_action = latest or (0, {}, None)
         if message.expected_turns is not None and message.expected_turns != count:
             raise HTTPException(409, "会话已有新的回答，请同步记录后再提问。")
         queries = []
+        chat_history = []
+        if latest_action == "chat":
+            recent_chat = conn.execute(
+                "SELECT payload->>'question', payload->'result'->>'message', payload->'result'->>'action' "
+                "FROM olist_chat.turns WHERE session_id = %s ORDER BY number DESC LIMIT %s",
+                (session_id, CHAT_HISTORY_LIMIT),
+            ).fetchall()
+            for prompt, reply, action in recent_chat:
+                if action != "chat":
+                    break
+                chat_history.append((prompt, reply))
+            chat_history.reverse()
         try:
-            result = answer(message.question, previous, query_trace=queries, query_runner=app.state.database.query)
+            result = answer(message.question, previous, query_trace=queries, query_runner=app.state.database.query,
+                            chat_history=chat_history)
         except (TimeoutError, subprocess.TimeoutExpired) as exc:
             raise HTTPException(504, "本地模型或数据库响应超时，可以重试本轮问题。") from exc
         except URLError as exc:

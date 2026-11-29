@@ -22,18 +22,38 @@ HOST = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11435").rstrip("/")
 MODEL = "qwen2.5-coder:3b"
 OPTIONS = {"temperature": 0, "seed": 42, "num_ctx": 2048, "num_predict": 48}
 TEMPLATES = {"repurchase": REPURCHASE_TEMPLATE, "payments": PAYMENT_TEMPLATE}
-INTENTS = [*TEMPLATES, "inherit", "missing_cost", "clarify"]
+INTENTS = [*TEMPLATES, "inherit", "missing_cost", "clarify", "chat"]
 ROUTE_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["intent"],
     "properties": {"intent": {"type": "string", "enum": INTENTS}},
 }
-ROUTE_PROMPT = """判断运营人员的这句中文要查什么，只选择一个 intent。
+ROUTE_PROMPT = """判断用户这句话的意图，只选择一个 intent。
 repurchase：期间复购，包括买家人数、同一买家多次下单和复购买家占比。
 payments：有支付记录的已送达订单、实付总额或每单实付金额。支付总额可以按季度与上一个自然季度比较。
 inherit：用户沿用上轮指标，只修改地区、时间、支付口径，或者追问和上季度比的变化。
 missing_cost：需要商品进货成本、毛利或利润。数据没有商品成本。
 clarify：指标不明确，或者需要当前两个报表以外的指标、排名、趋势、同比等计算。
-一句话明确指定新指标时选新指标。希望分别看多个地区时仍选对应的报表。"""
+chat：单纯日常聊天、生活话题或简单创作，如“今天好累”“聊聊巴西”“讲个冷笑话”。
+一句话明确指定新指标时选新指标。希望分别看多个地区时仍选对应的报表。
+一句话同时问候和查数时，优先选择查数意图。只修改地区、时间、支付口径时仍选 inherit。
+如果上轮是闲聊，“再来一个”“展开说说”等接续闲聊的短句可归为 chat。"""
+CAPABILITIES = "我可以帮你查 Olist 的订单实付、季度环比和买家复购，也能按州拆解实付变化。"
+CHAT_PROMPT = (
+    "你是 Olist 电商数据助手，正在和用户简单闲聊。用自然的简体中文简短回复，通常一到三句话。"
+    "可以聊日常话题、讲一个笑话或回应情绪。直接回应话题，无需每次都介绍自己或引导查数。"
+    "你无法获取实时信息、联网或执行操作，也没有数据库权限。涉及 Olist 实际数据时，"
+    "请让用户在工作台提出具体查询，不要编造数值或声称查过数据。"
+)
+CHAT_HISTORY_LIMIT = 3
+GREETING = re.compile(r"你好(?:啊|呀|吗)?|您好(?:吗)?|嗨|哈[喽啰]|hi|hello|hey|在吗|(?:早上|上午|下午|晚上)好|早安|晚安", re.I)
+THANKS = re.compile(r"谢谢(?:你|您)?(?:啊|啦)?|多谢(?:了)?|感谢(?:你|您)(?:啦)?|辛苦(?:了|你了)|thanks|thank you", re.I)
+HELP = re.compile(r"你(?:是(?:谁|什么)|能(?:查|做|帮我查)(?:什么|哪些数据)|可以(?:查|做)(?:什么|哪些数据)|有什么功能)(?:吗|呢)?|怎么用")
+BUSINESS_REQUEST = re.compile(
+    r"报表|指标|订单(?:情况|怎么样)|订单.{0,8}(?:多少|总额|金额|笔数|数量)|"
+    r"销量|销售额|营收|客单价|交易额|(?:业务|运营|经营|销售)数据|"
+    r"^(?:请|帮我)?(?:查(?:询|数|一下|下)|看看数据)[？?。！!]*$"
+)
+CHAT_FALLBACK = "这次没能生成回复，可以再说一次，或者换个话题。"
 LABELS = {
     "delivered_orders": ("已送达订单", " 笔"), "buyers": ("买家", " 人"),
     "repeat_buyers": ("期间复购买家", " 人"), "repurchase_pct": ("期间复购率", "%"),
@@ -85,15 +105,58 @@ def grounded_intent(question, model_intent, previous, change, mode=None):
             return "repurchase", "explicit_repurchase"
         if change or previous.get("intent") == "payments" or "payments" in named:
             return "payments", "explicit_payment_condition"
-    if named == [candidate]:
-        return candidate, "model_and_metric_words"
     if not named and is_filter_request(question):
         return previous.get("intent") or "clarify", "previous_report"
+    if model_intent == "chat":
+        if len(named) == 1:
+            return named[0], "explicit_metric_over_chat"
+        if named or change is not None or mode is not None or BUSINESS_REQUEST.search(question):
+            return "clarify", "business_clarification"
+        return "chat", "conversational_intent"
+    if named == [candidate]:
+        return candidate, "model_and_metric_words"
     return "clarify", "metric_unresolved"
 
 
-def answer(question, previous=None, *, query_trace=None, query_runner=None):
+def canned_chat(question):
+    text = question.strip().strip("？?。！!，,、 \t").strip()
+    if GREETING.fullmatch(text):
+        if text in ("你好吗", "您好吗"):
+            return "我挺好的，谢谢你问！你今天怎么样？"
+        if text == "在吗":
+            return "在呢，你想聊点什么？"
+        return "你好！" + CAPABILITIES
+    if THANKS.fullmatch(text):
+        return "不客气！"
+    if HELP.fullmatch(text):
+        return CAPABILITIES + " 例如，可以问「2018 年第二季度，圣保罗州的信用卡实付是多少？」"
+    return None
+
+
+def chat_result(previous, message):
+    return {"action": "chat", "route": "canned_chat", "intent_source": "chat",
+            "model_reply": None, "message": message, "state": previous.copy(),
+            "model_calls": 0, "model_time_ms": 0, "query_time_ms": 0}
+
+
+def generate_chat(question, history):
+    messages = [{"role": "system", "content": CHAT_PROMPT}]
+    for prompt, reply in history[-CHAT_HISTORY_LIMIT:]:
+        messages.extend([{"role": "user", "content": prompt[:320]},
+                         {"role": "assistant", "content": reply[:240]}])
+    messages.append({"role": "user", "content": question})
+    return api(HOST, "/api/chat", {
+        "model": MODEL, "stream": False,
+        "options": {**OPTIONS, "temperature": 0.4, "num_ctx": 4096, "num_predict": 180},
+        "messages": messages,
+    }, timeout=30)
+
+
+def answer(question, previous=None, *, query_trace=None, query_runner=None, chat_history=()):
     previous = previous or {}
+    message = canned_chat(question)
+    if message is not None:
+        return chat_result(previous, message)
     if analysis_request(question, previous):
         def ask_analysis_model(body):
             return api(HOST, "/api/chat", {
@@ -104,14 +167,25 @@ def answer(question, previous=None, *, query_trace=None, query_runner=None):
     if direct_followup(question, previous):
         return {**execute_reply(question, previous, None, query_trace=query_trace, query_runner=query_runner),
                 "model_calls": 0, "model_time_ms": 0}
-    user_input = json.dumps({"上轮已经确定的条件": previous, "本轮问题": question}, ensure_ascii=False)
+    context = {"上轮已经确定的条件": previous, "本轮问题": question}
+    if chat_history:
+        context["上轮是闲聊"] = True
+        context["上轮闲聊话题"] = chat_history[-1][0][:320]
+    user_input = json.dumps(context, ensure_ascii=False)
     reply = api(HOST, "/api/chat", {
         "model": MODEL, "stream": False, "format": ROUTE_SCHEMA, "options": OPTIONS,
         "messages": [{"role": "system", "content": ROUTE_PROMPT}, {"role": "user", "content": user_input}],
     })
     raw = reply["message"]["content"]
-    return {**execute_reply(question, previous, raw, query_trace=query_trace, query_runner=query_runner),
-            "model_calls": 1, "model_time_ms": round(reply["total_duration"] / 1_000_000)}
+    result = execute_reply(question, previous, raw, query_trace=query_trace, query_runner=query_runner)
+    duration = reply["total_duration"]
+    calls = 1
+    if result["action"] == "chat":
+        chat = generate_chat(question, chat_history)
+        result["message"] = chat["message"]["content"].strip() or CHAT_FALLBACK
+        duration += chat["total_duration"]
+        calls += 1
+    return {**result, "model_calls": calls, "model_time_ms": round(duration / 1_000_000)}
 
 
 def query_params(state, region, period=None):
@@ -123,6 +197,9 @@ def query_params(state, region, period=None):
 
 
 def execute_reply(question, previous, raw, *, query_trace=None, query_runner=None):
+    # Saved model replies can also replay deterministic greetings.
+    if raw is None and (message := canned_chat(question)) is not None:
+        return chat_result(previous, message)
     try:
         intent = "inherit" if raw is None and direct_followup(question, previous) else json.loads(raw)["intent"]
         if intent not in INTENTS:
@@ -133,6 +210,10 @@ def execute_reply(question, previous, raw, *, query_trace=None, query_runner=Non
     change = payment_change(question, previous)
     mode, time_text = comparison_request(question, previous)
     report, source = grounded_intent(question, intent, previous, change, mode)
+    if report == "chat":
+        return {"action": "chat", "route": "model_chat", "intent_source": source,
+                "model_reply": raw, "message": CHAT_FALLBACK, "state": previous.copy(),
+                "query_time_ms": 0}
     comparing = mode in COMPARE_MODES or (mode is None and bool(previous.get("comparison")) and report != "repurchase")
     state, time_issue = resolve_period(time_text, previous, mode, comparing)
     issues = [time_issue] if time_issue else []
@@ -258,6 +339,7 @@ def main():
         except FileNotFoundError:
             parser.exit(1, "找不到 ollama 命令，请先安装 Ollama。\n")
     state = {}
+    chat_history = []
     prompts = iter(args.questions)
     while True:
         try:
@@ -267,8 +349,13 @@ def main():
             if not question.strip():
                 continue
             queries = []
-            result = answer(question.strip(), state, query_trace=queries)
+            result = answer(question.strip(), state, query_trace=queries, chat_history=chat_history)
             state = result["state"]
+            if result["action"] == "chat":
+                chat_history.append((question.strip(), result["message"]))
+                del chat_history[:-CHAT_HISTORY_LIMIT]
+            else:
+                chat_history.clear()
             display(result, args.show_sql, queries)
         except (EOFError, KeyboardInterrupt):
             break
