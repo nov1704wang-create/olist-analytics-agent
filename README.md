@@ -10,6 +10,8 @@
 
 **[观看新版 Web 演示（约 85 秒）](demo/olist-web-demo.mp4)** · [本地运行](#本地运行)
 
+[![打开新版工作台演示视频](demo/web-demo-poster.webp)](demo/olist-web-demo.mp4)
+
 ![琥珀暗色工作台显示信用卡实付环比 +11.84%，含两期金额、查询口径和 SQL 入口](demo/web-quarterly-comparison.png)
 
 [新版首页截图](demo/web-home.webp) · [手机结果截图](demo/web-mobile-comparison.png) · [技术演示（两分钟）：多州追问修复](demo/Olist-多轮问数演示.mp4)
