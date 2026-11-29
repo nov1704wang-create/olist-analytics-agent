@@ -14,7 +14,9 @@
 
 ![琥珀暗色工作台显示信用卡实付环比 +11.84%，含两期金额、查询口径和 SQL 入口](demo/web-quarterly-comparison.png)
 
-[新版首页截图](demo/web-home.webp) · [手机结果截图](demo/web-mobile-comparison.png) · [技术演示（两分钟）：多州追问修复](demo/Olist-多轮问数演示.mp4)
+[新版首页截图](demo/web-home.webp) · [手机结果截图](demo/web-mobile-comparison.png) · [现场演示步骤](experiments/10-web-assistant/README.md#现场演示)
+
+[两分钟技术演示：多州追问修复](demo/Olist-多轮问数演示.mp4) · [命令行复现](demo/面试口播与复现.md)
 
 工作台的「拆解实付变化」示例会先查全国环比，再按结果查州级贡献。用户要求在下降时进一步追查时，助手会用拆解结果定位目标州，再查询逐月实付。回答先展示结论，展开「查看分析过程」可按顺序核对各步的结果和实际 SQL。[分析工具与示例](#分析工具)
 
@@ -94,11 +96,13 @@ HTTPS 应由托管平台或反向代理终止，应用会拒绝非 HTTPS 的生�
 
 ## 自动化检查
 
-用 Python 标准库运行核心工具编排与访问保护测试，不需要调用模型或数据库：
+用 Python 标准库运行工具编排、闲聊路由和访问保护测试。运行这组单元测试只需 Python。
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+2026 年 11 月 29 日的本地验收通过了 **17 项单元测试和 18 轮真实浏览器问答**，覆盖闲聊后继续查数、SQL 核对、双窗口会话隔离和手机布局。 [运行浏览器验收](experiments/10-web-assistant/README.md#重新运行验收) · [逐轮记录](experiments/10-web-assistant/current-browser-live.json)
 
 ## 许可
 
@@ -107,5 +111,5 @@ python -m unittest discover -s tests -v
 ## 复现实验与数据来源
 
 - [模型直接写 SQL 与使用固定业务口径的对比](experiments/README.md) · [复购与实付的参考 SQL 及数据口径](experiments/data-notes.md)
-- [季度环比用例](experiments/09-quarter-comparison/README.md) · [实际网页逐轮验收](experiments/10-web-assistant/frontend-browser-live.json)
+- [季度环比用例](experiments/09-quarter-comparison/README.md) · [Web 验收与历史记录](experiments/10-web-assistant/README.md#当前验收记录)
 - 数据来自 Olist 发布的匿名巴西电商公开数据集，许可为 **CC BY-NC-SA 4.0**。原始 CSV 由准备脚本下载并保存在本地；数据许可适用于原始数据。[Olist 数据集](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) · [许可条款](https://creativecommons.org/licenses/by-nc-sa/4.0/)
