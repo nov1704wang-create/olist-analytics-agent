@@ -1,5 +1,7 @@
 # Olist 电商智能问数 Agent
 
+[![CI](https://github.com/nov1704wang-create/olist-analytics-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nov1704wang-create/olist-analytics-agent/actions/workflows/ci.yml)
+
 一个可本地运行的中文电商数据助手。用 Web 工作台查订单实付、季度环比和买家复购，追问时可以追加地区或切换支付方式。简单闲聊后还能接着查数。数据查询轮次可展开核对实际执行的 SQL 和参数。
 
 **个人项目** · Python · FastAPI · PostgreSQL · Ollama / Qwen2.5-Coder 3B
@@ -97,6 +99,8 @@ HTTPS 应由托管平台或反向代理终止，应用会拒绝非 HTTPS 的生�
 ## 自动化检查
 
 用 Python 标准库运行工具编排、闲聊路由和访问保护测试。运行这组单元测试只需 Python。
+
+推送到 `main` 或提交面向 `main` 的 Pull Request 时，GitHub Actions 会在 Ubuntu 上用 Python 3.11 和 3.13 各运行一次这组测试。[查看 CI 运行记录](https://github.com/nov1704wang-create/olist-analytics-agent/actions/workflows/ci.yml)
 
 ```powershell
 python -m unittest discover -s tests -v
